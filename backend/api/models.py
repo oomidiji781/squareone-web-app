@@ -1,10 +1,61 @@
+
 from django.db import models
+
+
+class Program(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+    code = models.CharField(max_length=20, unique=True)
+    description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Semester(models.Model):
+    SEASON_CHOICES = [
+        ("Winter", "Winter"),
+        ("Spring", "Spring"),
+        ("Summer", "Summer"),
+        ("Fall", "Fall"),
+    ]
+
+    program = models.ForeignKey(
+        Program,
+        on_delete=models.PROTECT,
+        related_name="semesters",
+    )
+    season = models.CharField(
+        max_length=10,
+        choices=SEASON_CHOICES,
+    )
+    year = models.PositiveIntegerField()
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-year", "program__name", "season"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["program", "season", "year"],
+                name="unique_program_semester",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.program.name} - {self.season} {self.year}"
+
 
 class Client(models.Model):
     STATUS_CHOICES = [
-        ('home', 'Home'),
-        ('away_with_family', 'Away with Family'),
-        ('hospital', 'At Hospital'),
+        ("home", "Home"),
+        ("away_with_family", "Away with Family"),
+        ("hospital", "At Hospital"),
     ]
 
     name = models.CharField(max_length=100)
@@ -12,7 +63,7 @@ class Client(models.Model):
     status = models.CharField(
         max_length=30,
         choices=STATUS_CHOICES,
-        default='home'
+        default="home",
     )
     latest_update = models.TextField(blank=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -20,24 +71,32 @@ class Client(models.Model):
     def __str__(self):
         return self.name
 
-    
+
 class Student(models.Model):
     STATUS_CHOICES = [
-        ('Active', 'Active'),
-        ('Completed', 'Completed'),
+        ("Active", "Active"),
+        ("Completed", "Completed"),
     ]
 
     name = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
+    semester = models.ForeignKey(
+        Semester,
+        on_delete=models.PROTECT,
+        related_name="students",
+        null=True,
+        blank=True,
+    )
     progress = models.PositiveIntegerField(default=0)
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default='Active'
+        default="Active",
     )
 
     def __str__(self):
         return self.name
+
 
 class Assignment(models.Model):
     STATUS_CHOICES = [
@@ -50,13 +109,20 @@ class Assignment(models.Model):
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,
-        related_name="assignments"
+        related_name="assignments",
+    )
+    semester = models.ForeignKey(
+        Semester,
+        on_delete=models.PROTECT,
+        related_name="assignments",
+        null=True,
+        blank=True,
     )
     due_date = models.DateField()
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
-        default="Pending"
+        default="Pending",
     )
 
     def __str__(self):

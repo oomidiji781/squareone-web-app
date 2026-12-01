@@ -5,15 +5,23 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 import UserManagement from "./components/UserManagement";
+import ProgramManagement from "./components/ProgramManagement";
+import StudentEnrollment, {
+  type EnrollmentProgram,
+  type EnrollmentSemester,
+} from "./components/StudentEnrollment";
 
 type Profile = { id: number; username: string; first_name: string; last_name: string; email: string; full_name: string; role: string; date_joined: string };
 
-type Page = "Dashboard" | "Students" | "Assignments" | "Progress" | "User Management";
+type Page = "Dashboard" | "Students" | "Assignments" | "Progress" | "User Management" | "Programs & Semesters";
 
 type Student = {
   id: number;
   name: string;
   email: string;
+  semester?: number | null;
+  semester_name?: string | null;
+  program_name?: string | null;
   progress: number;
   status: string;
 };
@@ -23,6 +31,9 @@ type Assignment = {
   title: string;
   student: number;
   student_name: string;
+  semester?: number | null;
+  semester_name?: string | null;
+  program_name?: string | null;
   due_date: string;
   status: string;
 };
@@ -101,6 +112,7 @@ function App() {
     Assignments: "/assignments",
     Progress: "/progress",
     "User Management": "/users",
+    "Programs & Semesters": "/programs",
   };
 
   const page: Page =
@@ -112,9 +124,21 @@ function App() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const [programs, setPrograms] = useState<EnrollmentProgram[]>([]);
+  const [semesters, setSemesters] = useState<EnrollmentSemester[]>([]);
+  const [newSemester, setNewSemester] = useState<number | null>(null);
+  const [editSemester, setEditSemester] = useState<number | null>(null);
+  const [enrollmentKey, setEnrollmentKey] = useState(0);
+
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
+const [studentProgramFilter, setStudentProgramFilter] = useState("");
+  const [progressProgramFilter, setProgressProgramFilter] = useState("");
+  const [dashboardProgramFilter, setDashboardProgramFilter] = useState("");
+  const [dashboardSemesterFilter, setDashboardSemesterFilter] = useState("");
+  const [progressSemesterFilter, setProgressSemesterFilter] = useState("");
+const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
   const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -127,6 +151,8 @@ function App() {
   const [assignmentStatus, setAssignmentStatus] = useState("Pending");
   const [assignmentSearch, setAssignmentSearch] = useState("");
   const [assignmentFilter, setAssignmentFilter] = useState("All");
+  const [assignmentProgramFilter, setAssignmentProgramFilter] = useState("");
+  const [assignmentSemesterFilter, setAssignmentSemesterFilter] = useState("");
 
   const [editingAssignmentId, setEditingAssignmentId] = useState<number | null>(
     null
@@ -174,6 +200,33 @@ function App() {
       setError(err instanceof Error ? err.message : "Could not connect to the Django backend.");
     });
   }, []);
+
+  useEffect(() => {
+    if (page !== "Students" && page !== "Assignments" && page !== "Progress" && page !== "Dashboard") return;
+
+    async function loadEnrollmentOptions() {
+      const [programResponse, semesterResponse] = await Promise.all([
+        authenticatedFetch(`${API_URL}/programs/`),
+        authenticatedFetch(`${API_URL}/semesters/`),
+      ]);
+
+      if (!programResponse.ok || !semesterResponse.ok) {
+        throw new Error("Unable to load programs and semesters.");
+      }
+
+      setPrograms(unpackData<EnrollmentProgram>(
+        await programResponse.json()
+      ));
+
+      setSemesters(unpackData<EnrollmentSemester>(
+        await semesterResponse.json()
+      ));
+    }
+
+    loadEnrollmentOptions().catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Unable to load enrollment options.");
+    });
+  }, [page]);
 
   function logout() {
     localStorage.removeItem("access_token");
@@ -232,6 +285,7 @@ function App() {
         body: JSON.stringify({
           name: newName.trim(),
           email: newEmail.trim(),
+          semester: newSemester,
           progress: 0,
           status: "Active",
         }),
@@ -242,6 +296,8 @@ function App() {
       await refreshData();
       setNewName("");
       setNewEmail("");
+      setNewSemester(null);
+      setEnrollmentKey((key) => key + 1);
       setSuccess("Student added successfully!");
     } catch {
       setError("Unable to add student. Please try again.");
@@ -252,6 +308,7 @@ function App() {
     setEditingStudentId(student.id);
     setEditName(student.name);
     setEditEmail(student.email);
+    setEditSemester(student.semester ?? null);
     clearMessages();
   }
 
@@ -259,6 +316,7 @@ function App() {
     setEditingStudentId(null);
     setEditName("");
     setEditEmail("");
+    setEditSemester(null);
   }
 
   async function saveStudent(studentId: number) {
@@ -278,16 +336,24 @@ function App() {
         body: JSON.stringify({
           name: editName.trim(),
           email: editEmail.trim(),
+          semester: editSemester,
         }),
       });
 
-      if (!response.ok) throw new Error("Student update failed.");
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(
+          data.detail ||
+          Object.values(data).flat().join(" ") ||
+          "Student update failed."
+        );
+      }
 
       await refreshData();
       cancelEditingStudent();
       setSuccess("Student updated successfully!");
-    } catch {
-      setError("Unable to update student. Please try again.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Unable to update student.");
     } finally {
       setSavingStudentId(null);
     }
@@ -513,30 +579,64 @@ function App() {
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
 
-  const completedTasks = assignments.filter(
+  const dashboardFilterSemesters = semesters.filter(
+    (semester) =>
+      !dashboardProgramFilter ||
+      String(semester.program) === dashboardProgramFilter
+  );
+
+  const matchesDashboardCohort = (
+    semesterId: number | null | undefined
+  ) => {
+    const semester = semesters.find(
+      (item) => item.id === semesterId
+    );
+
+    const matchesProgram =
+      !dashboardProgramFilter ||
+      (dashboardProgramFilter === "unassigned"
+        ? semesterId == null
+        : String(semester?.program) === dashboardProgramFilter);
+
+    const matchesSemester =
+      !dashboardSemesterFilter ||
+      String(semesterId) === dashboardSemesterFilter;
+
+    return matchesProgram && matchesSemester;
+  };
+
+  const dashboardStudents = students.filter(
+    (student) => matchesDashboardCohort(student.semester)
+  );
+
+  const dashboardAssignments = assignments.filter(
+    (assignment) => matchesDashboardCohort(assignment.semester)
+  );
+
+  const completedTasks = dashboardAssignments.filter(
     (assignment) => assignment.status === "Completed"
   ).length;
 
-  const pendingTasks = assignments.filter(
+  const pendingTasks = dashboardAssignments.filter(
     (assignment) => assignment.status === "Pending"
   ).length;
 
-  const inProgressTasks = assignments.filter(
+  const inProgressTasks = dashboardAssignments.filter(
     (assignment) => assignment.status === "In Progress"
   ).length;
 
   const completionRate =
-    assignments.length === 0
+    dashboardAssignments.length === 0
       ? 0
-      : Math.round((completedTasks / assignments.length) * 100);
+      : Math.round((completedTasks / dashboardAssignments.length) * 100);
 
-  const overdueAssignments = assignments.filter(
+  const overdueAssignments = dashboardAssignments.filter(
     (assignment) =>
       assignment.status !== "Completed" &&
       assignment.due_date < today
   );
 
-  const upcomingAssignments = assignments
+  const upcomingAssignments = dashboardAssignments
     .filter(
       (assignment) =>
         assignment.status !== "Completed" &&
@@ -545,10 +645,38 @@ function App() {
     .sort((a, b) => a.due_date.localeCompare(b.due_date))
     .slice(0, 5);
 
-  const filteredStudents = students.filter((student) =>
-    `${student.name} ${student.email}`
-      .toLowerCase()
-      .includes(studentSearch.trim().toLowerCase())
+  const availableFilterSemesters = semesters.filter(
+  (semester) =>
+    !studentProgramFilter ||
+    String(semester.program) === studentProgramFilter
+);
+
+const filteredStudents = students.filter((student) => {
+  const matchesSearch = `${student.name} ${student.email}`
+    .toLowerCase()
+    .includes(studentSearch.trim().toLowerCase());
+
+  const enrolledSemester = semesters.find(
+    (semester) => semester.id === student.semester
+  );
+
+  const matchesProgram =
+    studentProgramFilter === "" ||
+    (studentProgramFilter === "unenrolled"
+      ? student.semester == null
+      : String(enrolledSemester?.program) === studentProgramFilter);
+
+  const matchesSemester =
+    studentSemesterFilter === "" ||
+    String(student.semester) === studentSemesterFilter;
+
+  return matchesSearch && matchesProgram && matchesSemester;
+});
+
+  const assignmentFilterSemesters = semesters.filter(
+    (semester) =>
+      !assignmentProgramFilter ||
+      String(semester.program) === assignmentProgramFilter
   );
 
   const filteredAssignments = assignments.filter((assignment) => {
@@ -560,8 +688,29 @@ function App() {
       assignmentFilter === "All" ||
       assignment.status === assignmentFilter;
 
-    return matchesSearch && matchesFilter;
+    const assignedSemester = semesters.find(
+      (semester) => semester.id === assignment.semester
+    );
+
+    const matchesProgram =
+      !assignmentProgramFilter ||
+      (assignmentProgramFilter === "unassigned"
+        ? assignment.semester == null
+        : String(assignedSemester?.program) === assignmentProgramFilter);
+
+    const matchesSemester =
+      !assignmentSemesterFilter ||
+      String(assignment.semester) === assignmentSemesterFilter;
+
+    return matchesSearch && matchesFilter &&
+      matchesProgram && matchesSemester;
   });
+
+  const progressFilterSemesters = semesters.filter(
+    (semester) =>
+      !progressProgramFilter ||
+      String(semester.program) === progressProgramFilter
+  );
 
   const filteredProgressStudents = students
     .filter((student) => {
@@ -574,7 +723,22 @@ function App() {
       const matchesFilter =
         progressFilter === "All" || progress.status === progressFilter;
 
-      return matchesSearch && matchesFilter;
+      const enrolledSemester = semesters.find(
+        (semester) => semester.id === student.semester
+      );
+
+      const matchesProgram =
+        !progressProgramFilter ||
+        (progressProgramFilter === "unenrolled"
+          ? student.semester == null
+          : String(enrolledSemester?.program) === progressProgramFilter);
+
+      const matchesSemester =
+        !progressSemesterFilter ||
+        String(student.semester) === progressSemesterFilter;
+
+      return matchesSearch && matchesFilter &&
+        matchesProgram && matchesSemester;
     })
     .sort((a, b) => {
       if (progressSort === "name-asc") {
@@ -595,7 +759,7 @@ function App() {
       return bProgress - aProgress || a.name.localeCompare(b.name);
     });
 
-  const studentPerformance = students
+  const studentPerformance = dashboardStudents
     .map((student) => ({
       student,
       progress: getStudentProgress(student.id),
@@ -660,6 +824,8 @@ function App() {
       "Student ID",
       "Student Name",
       "Student Email",
+      "Program",
+      "Semester",
       "Assignment ID",
       "Assignment Title",
       "Due Date",
@@ -690,6 +856,8 @@ function App() {
           student.id,
           student.name,
           student.email,
+          student.program_name || "Not enrolled",
+          student.semester_name || "Not assigned",
           "",
           "",
           "",
@@ -705,6 +873,8 @@ function App() {
             student.id,
             student.name,
             student.email,
+            student.program_name || "Not enrolled",
+            student.semester_name || "Not assigned",
             assignment.id,
             assignment.title,
             assignment.due_date,
@@ -756,14 +926,14 @@ function App() {
         <p>Staff Portal</p>
 
         <nav>
-          {(["Dashboard", "Students", "Assignments", "Progress", ...(profile?.role === "Administrator" ? ["User Management"] : [])] as Page[]).map(
+          {(["Dashboard", "Students", "Assignments", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
             (item) => (
               <button
                 key={item}
                 className={page === item ? "active" : ""}
                 onClick={() => changePage(item)}
               >
-                <span className="nav-icon" aria-hidden="true">{({ Dashboard: "▦", Students: "♙", Assignments: "▤", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
+                <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
               </button>
             )
           )}
@@ -803,6 +973,17 @@ function App() {
           </p>
         )}
 
+        {page === "Programs & Semesters" && (
+          profile?.role === "Administrator" ? (
+            <ProgramManagement />
+          ) : (
+            <section className="panel">
+              <h2>{profile ? "Access Denied" : "Checking Permissions"}</h2>
+              <p>Only administrators can manage programs and semesters.</p>
+            </section>
+          )
+        )}
+
         {page === "User Management" && (
           profile?.role === "Administrator" ? <UserManagement /> : (
             <section className="panel">
@@ -814,10 +995,83 @@ function App() {
 
         {page === "Dashboard" && (
           <>
-            <div className="stats">
+            <section className="panel">
+                <h2>Dashboard Filters</h2>
+                <p>Review performance by program and semester.</p>
+
+                <div style={{
+                  display: "flex",
+                  gap: "12px",
+                  flexWrap: "wrap"
+                }}>
+                  <select
+                    aria-label="Dashboard program"
+                    value={dashboardProgramFilter}
+                    onChange={(event) => {
+                      setDashboardProgramFilter(event.target.value);
+                      setDashboardSemesterFilter("");
+                    }}
+                    style={{
+                      flex: "1 1 180px",
+                      height: "44px",
+                      minHeight: "44px",
+                      maxHeight: "44px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <option value="">All Programs</option>
+                    <option value="unassigned">Not Assigned</option>
+                    {programs.map((program) => (
+                      <option key={program.id} value={program.id}>
+                        {program.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Dashboard semester"
+                    value={dashboardSemesterFilter}
+                    disabled={dashboardProgramFilter === "unassigned"}
+                    onChange={(event) =>
+                      setDashboardSemesterFilter(event.target.value)
+                    }
+                    style={{
+                      flex: "1 1 180px",
+                      height: "44px",
+                      minHeight: "44px",
+                      maxHeight: "44px",
+                      boxSizing: "border-box"
+                    }}
+                  >
+                    <option value="">All Semesters</option>
+                    {dashboardFilterSemesters.map((semester) => (
+                      <option key={semester.id} value={semester.id}>
+                        {semester.season} {semester.year}
+                        {!dashboardProgramFilter
+                          ? ` (${programs.find(
+                              (program) => program.id === semester.program
+                            )?.name || "Unknown Program"})`
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDashboardProgramFilter("");
+                      setDashboardSemesterFilter("");
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </section>
+
+              <div className="stats">
               {[
-                ["Total Students", students.length],
-                ["Total Assignments", assignments.length],
+                ["Total Students", dashboardStudents.length],
+                ["Total Assignments", dashboardAssignments.length],
                 ["Completed Tasks", completedTasks],
                 ["Pending Tasks", pendingTasks],
                 ["Completion Rate", `${completionRate}%`],
@@ -836,7 +1090,7 @@ function App() {
                 See how assignments are distributed across completion statuses.
               </p>
 
-              {assignments.length === 0 ? (
+              {dashboardAssignments.length === 0 ? (
                 <p>No assignment data available yet.</p>
               ) : (
                 <>
@@ -859,7 +1113,7 @@ function App() {
                           key={item.label}
                           title={`${item.label}: ${item.count}`}
                           style={{
-                            width: `${(item.count / assignments.length) * 100}%`,
+                            width: `${(item.count / dashboardAssignments.length) * 100}%`,
                             backgroundColor: item.color,
                           }}
                         />
@@ -909,7 +1163,7 @@ function App() {
 
                         <p style={{ color: "#777", margin: 0 }}>
                           {Math.round(
-                            (item.count / assignments.length) * 100
+                            (item.count / dashboardAssignments.length) * 100
                           )}
                           % of assignments
                         </p>
@@ -925,7 +1179,7 @@ function App() {
               <div className="completion-ring" role="img" aria-label={`${completionRate}% complete`} style={{ background: `conic-gradient(#167653 ${completionRate}%, #e7eee9 0)` }}><div><strong>{completionRate}%</strong><small>Complete</small></div></div>
 
               <p>
-                {completedTasks} of {assignments.length} assignments completed
+                {completedTasks} of {dashboardAssignments.length} assignments completed
               </p>
 
               <div
@@ -967,7 +1221,7 @@ function App() {
 
               {studentsNeedingAttention.length === 0 ? (
                 <p style={{ color: colors.green }}>
-                  {students.length === 0
+                  {dashboardStudents.length === 0
                     ? "No students have been added yet."
                     : "All students have completed their assigned work."}
                 </p>
@@ -1151,8 +1405,9 @@ function App() {
 
             <section className="panel">
               <h2>Recent Activity</h2>
+              <p>Activity across all programs and semesters.</p>
 
-              {assignments.length === 0 ? (
+              {dashboardAssignments.length === 0 ? (
                 <p>No assignment records available.</p>
               ) : (
                 <>
@@ -1197,13 +1452,85 @@ function App() {
                   required
                 />
 
+                <StudentEnrollment
+                  key={enrollmentKey}
+                  programs={programs}
+                  semesters={semesters}
+                  value={newSemester}
+                  onChange={setNewSemester}
+                />
+
                 <button type="submit">Add Student</button>
               </form>
             </section>
 
             <section className="panel">
               <h2>Student List</h2>
+<div
+  style={{
+    display: "flex",
+    gap: "12px",
+    flexWrap: "wrap",
+    marginBottom: "16px",
+  }}
+>
+  <select
+    aria-label="Filter students by program"
+    value={studentProgramFilter}
+    onChange={(event) => {
+      setStudentProgramFilter(event.target.value);
+      setStudentSemesterFilter("");
+    }}
+    style={{ flex: "1 1 180px", padding: "12px" }}
+  >
+    <option value="">All Programs</option>
+    <option value="unenrolled">Not Enrolled</option>
 
+    {programs.map((program) => (
+      <option key={program.id} value={program.id}>
+        {program.name}
+      </option>
+    ))}
+  </select>
+
+  <select
+    aria-label="Filter students by semester"
+    value={studentSemesterFilter}
+    disabled={studentProgramFilter === "unenrolled"}
+    onChange={(event) =>
+      setStudentSemesterFilter(event.target.value)
+    }
+    style={{ flex: "1 1 180px", padding: "12px" }}
+  >
+    <option value="">All Semesters</option>
+
+    {availableFilterSemesters.map((semester) => (
+      <option key={semester.id} value={semester.id}>
+        {semester.season} {semester.year}
+        {!studentProgramFilter
+          ? ` (${programs.find(
+              (program) => program.id === semester.program
+            )?.name || "Unknown Program"})`
+          : ""}
+      </option>
+    ))}
+  </select>
+
+  <button
+    type="button"
+    onClick={() => {
+      setStudentSearch("");
+      setStudentProgramFilter("");
+      setStudentSemesterFilter("");
+    }}
+  >
+    Clear Filters
+  </button>
+</div>
+
+<p style={{ color: "#777", marginBottom: "12px" }}>
+  Showing {filteredStudents.length} of {students.length} students
+</p>
               <input
                 type="search"
                 placeholder="Search students by name or email"
@@ -1227,6 +1554,8 @@ function App() {
                     <tr>
                       <th>Name</th>
                       <th>Email</th>
+                      <th>Program</th>
+                      <th>Semester</th>
                       <th>Progress</th>
                       <th>Status</th>
                       <th>Actions</th>
@@ -1271,6 +1600,23 @@ function App() {
                               />
                             ) : (
                               student.email
+                            )}
+                          </td>
+
+                          <td>{student.program_name || "Not enrolled"}</td>
+
+                          <td>
+                            {isEditing ? (
+                              <StudentEnrollment
+                                key={student.id}
+                                programs={programs}
+                                semesters={semesters}
+                                value={editSemester}
+                                onChange={setEditSemester}
+                                disabled={isSaving}
+                              />
+                            ) : (
+                              student.semester_name || "Not assigned"
                             )}
                           </td>
 
@@ -1408,6 +1754,77 @@ function App() {
             <section className="panel">
               <h2>Assignment List</h2>
 
+              <div style={{
+                display: "flex",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginBottom: "16px"
+              }}>
+                <select
+                  aria-label="Filter assignments by program"
+                  value={assignmentProgramFilter}
+                  onChange={(event) => {
+                    setAssignmentProgramFilter(event.target.value);
+                    setAssignmentSemesterFilter("");
+                  }}
+                  style={{
+                    flex: "1 1 180px",
+                    height: "44px",
+                    minHeight: "44px",
+                    maxHeight: "44px",
+                    boxSizing: "border-box"
+                  }}
+                >
+                  <option value="">All Programs</option>
+                  <option value="unassigned">Not Assigned</option>
+                  {programs.map((program) => (
+                    <option key={program.id} value={program.id}>
+                      {program.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter assignments by semester"
+                  value={assignmentSemesterFilter}
+                  disabled={assignmentProgramFilter === "unassigned"}
+                  onChange={(event) =>
+                    setAssignmentSemesterFilter(event.target.value)
+                  }
+                  style={{
+                    flex: "1 1 180px",
+                    height: "44px",
+                    minHeight: "44px",
+                    maxHeight: "44px",
+                    boxSizing: "border-box"
+                  }}
+                >
+                  <option value="">All Semesters</option>
+                  {assignmentFilterSemesters.map((semester) => (
+                    <option key={semester.id} value={semester.id}>
+                      {semester.season} {semester.year}
+                      {!assignmentProgramFilter
+                        ? ` (${programs.find(
+                            (program) => program.id === semester.program
+                          )?.name || "Unknown Program"})`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssignmentProgramFilter("");
+                    setAssignmentSemesterFilter("");
+                    setAssignmentSearch("");
+                    setAssignmentFilter("All");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              </div>
+
               <div
                 style={{
                   display: "flex",
@@ -1468,6 +1885,8 @@ function App() {
                     <tr>
                       <th>Assignment</th>
                       <th>Assigned To</th>
+                      <th>Program</th>
+                      <th>Semester</th>
                       <th>Due Date</th>
                       <th>Status</th>
                       <th>Actions</th>
@@ -1521,6 +1940,14 @@ function App() {
                             ) : (
                               assignment.student_name
                             )}
+                          </td>
+
+                          <td>
+                            {assignment.program_name || "Not assigned"}
+                          </td>
+
+                          <td>
+                            {assignment.semester_name || "Not assigned"}
                           </td>
 
                           <td>
@@ -1644,6 +2071,77 @@ function App() {
           <>
             <section className="panel">
               <h2>Student Progress Details</h2>
+
+              <div style={{
+                display: "flex",
+                gap: "12px",
+                flexWrap: "wrap",
+                marginBottom: "16px"
+              }}>
+                <select
+                  aria-label="Filter progress by program"
+                  value={progressProgramFilter}
+                  onChange={(event) => {
+                    setProgressProgramFilter(event.target.value);
+                    setProgressSemesterFilter("");
+                  }}
+                  style={{
+                    flex: "1 1 180px",
+                    height: "44px",
+                    minHeight: "44px",
+                    maxHeight: "44px",
+                    boxSizing: "border-box"
+                  }}
+                >
+                  <option value="">All Programs</option>
+                  <option value="unenrolled">Not Enrolled</option>
+                  {programs.map((program) => (
+                    <option key={program.id} value={program.id}>
+                      {program.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter progress by semester"
+                  value={progressSemesterFilter}
+                  disabled={progressProgramFilter === "unenrolled"}
+                  onChange={(event) =>
+                    setProgressSemesterFilter(event.target.value)
+                  }
+                  style={{
+                    flex: "1 1 180px",
+                    height: "44px",
+                    minHeight: "44px",
+                    maxHeight: "44px",
+                    boxSizing: "border-box"
+                  }}
+                >
+                  <option value="">All Semesters</option>
+                  {progressFilterSemesters.map((semester) => (
+                    <option key={semester.id} value={semester.id}>
+                      {semester.season} {semester.year}
+                      {!progressProgramFilter
+                        ? ` (${programs.find(
+                            (program) => program.id === semester.program
+                          )?.name || "Unknown Program"})`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProgressProgramFilter("");
+                    setProgressSemesterFilter("");
+                    setProgressSearch("");
+                    setProgressFilter("All");
+                  }}
+                >
+                  Clear Filters
+                </button>
+              </div>
 
               <p>
                 Monitor each student's assignments, completion rate,

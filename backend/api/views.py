@@ -1,3 +1,4 @@
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -7,17 +8,29 @@ from rest_framework.permissions import (
     AllowAny,
     IsAuthenticated,
     BasePermission,
+    SAFE_METHODS,
 )
 from rest_framework import status, generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from rest_framework.exceptions import ValidationError as APIValidationError
 
-from .models import Client, Student, Assignment, ResumeSubmission
+from .models import (
+    Client,
+    Student,
+    Assignment,
+    ResumeSubmission,
+    Program,
+    Semester,
+)
+
 from .serializers import (
     ClientSerializer,
     StudentSerializer,
     AssignmentSerializer,
     ResumeSubmissionSerializer,
     UserManagementSerializer,
+    ProgramSerializer,
+    SemesterSerializer,
 )
 
 User = get_user_model()
@@ -33,6 +46,113 @@ class IsAdministrator(BasePermission):
             and request.user.is_active
             and request.user.is_superuser
         )
+
+
+class IsAdministratorOrReadOnly(BasePermission):
+    message = "Only administrators can modify programs and semesters."
+
+    def has_permission(self, request, view):
+        if not (
+            request.user
+            and request.user.is_authenticated
+            and request.user.is_active
+        ):
+            return False
+
+        if request.method in SAFE_METHODS:
+            return True
+
+        return request.user.is_superuser
+
+
+def filter_by_program_and_semester(
+    queryset,
+    request,
+    semester_field="semester",
+):
+    program = request.query_params.get("program")
+    semester = request.query_params.get("semester")
+
+    for field, value in [
+        ("program", program),
+        ("semester", semester),
+    ]:
+        if value is not None:
+            try:
+                if int(value) <= 0:
+                    raise ValueError
+            except (ValueError, TypeError):
+                raise APIValidationError({
+                    field: "Enter a valid positive ID."
+                })
+
+    if program:
+        queryset = queryset.filter(
+            **{f"{semester_field}__program_id": program}
+        )
+
+    if semester:
+        queryset = queryset.filter(
+            **{f"{semester_field}_id": semester}
+        )
+
+    return queryset
+
+
+class ProgramListCreateView(generics.ListCreateAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsAdministratorOrReadOnly,
+    ]
+    serializer_class = ProgramSerializer
+    queryset = Program.objects.all().order_by("name")
+
+
+class ProgramDetailView(generics.RetrieveUpdateAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsAdministratorOrReadOnly,
+    ]
+    serializer_class = ProgramSerializer
+    queryset = Program.objects.all()
+
+
+class SemesterListCreateView(generics.ListCreateAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsAdministratorOrReadOnly,
+    ]
+    serializer_class = SemesterSerializer
+
+    def get_queryset(self):
+        queryset = Semester.objects.select_related("program").all()
+
+        program = self.request.query_params.get("program")
+
+        if program is not None:
+            try:
+                program_id = int(program)
+
+                if program_id <= 0:
+                    raise ValueError
+
+            except (ValueError, TypeError):
+                raise APIValidationError({
+                    "program": "Enter a valid program ID."
+                })
+
+            queryset = queryset.filter(program_id=program_id)
+
+        return queryset
+
+
+class SemesterDetailView(generics.RetrieveUpdateAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsAdministratorOrReadOnly,
+    ]
+    serializer_class = SemesterSerializer
+    queryset = Semester.objects.select_related("program").all()
 
 
 class UserListCreateView(generics.ListCreateAPIView):
@@ -182,8 +302,18 @@ class ClientListCreateView(generics.ListCreateAPIView):
 
 class StudentListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
-    queryset = Student.objects.all().order_by("name")
     serializer_class = StudentSerializer
+
+    def get_queryset(self):
+        queryset = Student.objects.select_related(
+            "semester",
+            "semester__program",
+        ).order_by("name")
+
+        return filter_by_program_and_semester(
+            queryset,
+            self.request,
+        )
 
 
 class StudentDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -194,8 +324,37 @@ class StudentDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class AssignmentListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
-    queryset = Assignment.objects.select_related("student").order_by("due_date")
     serializer_class = AssignmentSerializer
+
+    def get_queryset(self):
+        queryset = Assignment.objects.select_related(
+            "student",
+            "semester",
+            "semester__program",
+        ).order_by("due_date")
+
+        queryset = filter_by_program_and_semester(
+            queryset,
+            self.request,
+        )
+
+        student = self.request.query_params.get("student")
+
+        if student is not None:
+            try:
+                student_id = int(student)
+
+                if student_id <= 0:
+                    raise ValueError
+
+            except (ValueError, TypeError):
+                raise APIValidationError({
+                    "student": "Enter a valid student ID."
+                })
+
+            queryset = queryset.filter(student_id=student_id)
+
+        return queryset
 
 
 class AssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -206,9 +365,21 @@ class AssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class ResumeSubmissionListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
-    queryset = ResumeSubmission.objects.select_related("student").all()
     serializer_class = ResumeSubmissionSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_queryset(self):
+        queryset = ResumeSubmission.objects.select_related(
+            "student",
+            "student__semester",
+            "student__semester__program",
+        ).order_by("-submitted_at")
+
+        return filter_by_program_and_semester(
+            queryset,
+            self.request,
+            semester_field="student__semester",
+        )
 
 
 class ResumeSubmissionDetailView(generics.RetrieveUpdateAPIView):

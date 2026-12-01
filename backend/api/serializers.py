@@ -3,9 +3,46 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from .models import Client, Student, Assignment, ResumeSubmission
+from .models import (
+    Client,
+    Student,
+    Assignment,
+    ResumeSubmission,
+    Program,
+    Semester,
+)
 
 User = get_user_model()
+
+
+class ProgramSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Program
+        fields = [
+            "id",
+            "name",
+            "code",
+            "description",
+            "is_active",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+
+class SemesterSerializer(serializers.ModelSerializer):
+    program_name = serializers.CharField(
+        source="program.name",
+        read_only=True
+    )
+
+    program_code = serializers.CharField(
+        source="program.code",
+        read_only=True
+    )
+
+    class Meta:
+        model = Semester
+        fields = "__all__"
 
 
 class ClientSerializer(serializers.ModelSerializer):
@@ -15,14 +52,52 @@ class ClientSerializer(serializers.ModelSerializer):
 
 
 class StudentSerializer(serializers.ModelSerializer):
+    program_name = serializers.CharField(
+        source="semester.program.name",
+        read_only=True,
+        default=None
+    )
+
+    semester_name = serializers.StringRelatedField(
+        source="semester",
+        read_only=True
+    )
+
     class Meta:
         model = Student
         fields = "__all__"
+
+    def validate(self, attrs):
+        if self.instance and "semester" in attrs:
+            semester = attrs["semester"]
+
+            if self.instance.assignments.exclude(
+                semester=semester
+            ).filter(semester__isnull=False).exists():
+                raise serializers.ValidationError({
+                    "semester": (
+                        "Resolve existing assignment semester "
+                        "conflicts before changing the student's semester."
+                    )
+                })
+
+        return attrs
 
 
 class AssignmentSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(
         source="student.name",
+        read_only=True
+    )
+
+    program_name = serializers.CharField(
+        source="semester.program.name",
+        read_only=True,
+        default=None
+    )
+
+    semester_name = serializers.StringRelatedField(
+        source="semester",
         read_only=True
     )
 
@@ -33,9 +108,44 @@ class AssignmentSerializer(serializers.ModelSerializer):
             "title",
             "student",
             "student_name",
+            "semester",
+            "semester_name",
+            "program_name",
             "due_date",
             "status",
         ]
+
+    def validate(self, attrs):
+        student = attrs.get(
+            "student",
+            getattr(self.instance, "student", None)
+        )
+
+        semester = attrs.get(
+            "semester",
+            getattr(self.instance, "semester", None)
+        )
+
+        if student and student.semester_id:
+            if semester is None:
+                attrs["semester"] = student.semester
+
+            elif semester.pk != student.semester_id:
+                raise serializers.ValidationError({
+                    "semester": (
+                        "The assignment semester must match "
+                        "the student's semester."
+                    )
+                })
+
+        elif student and semester is not None:
+            raise serializers.ValidationError({
+                "student": (
+                    "Assign the student to a semester first."
+                )
+            })
+
+        return attrs
 
 
 class ResumeSubmissionSerializer(serializers.ModelSerializer):
@@ -57,6 +167,7 @@ class ResumeSubmissionSerializer(serializers.ModelSerializer):
             "submitted_at",
             "reviewed_at",
         ]
+
         read_only_fields = [
             "id",
             "submitted_at",
@@ -164,6 +275,7 @@ class UserManagementSerializer(serializers.ModelSerializer):
 
             try:
                 validate_password(password, user=candidate)
+
             except ValidationError as error:
                 raise serializers.ValidationError({
                     "password": list(error.messages)

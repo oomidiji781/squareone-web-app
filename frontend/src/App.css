@@ -8,3 +8,410 @@ body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}.stat-card,.panel{background:#fff;border:1px solid #e0e8e2;border-radius:16px;padding:22px;box-shadow:0 3px 10px #173b2c06}.stat-card{position:relative;min-height:126px}.stat-card h3{font-size:13px;color:#60736a;margin:0 40px 15px 0;font-weight:600}.stat-card strong{font-size:34px;letter-spacing:-1px}.metric-icon{position:absolute;right:18px;top:18px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#e3f2e8;color:#176344;font-size:22px}.stat-card:nth-child(4) .metric-icon{background:#fff2d8;color:#94620d}.stat-card:nth-child(6) .metric-icon{background:#fce8e6;color:#b42318}.panel{margin-bottom:18px}.panel h2{margin:0 0 14px;font-size:19px;letter-spacing:-.4px}.panel p{color:#65766e;font-size:14px;line-height:1.6;margin:8px 0 16px}.completion-ring{width:154px;height:154px;border-radius:50%;display:grid;place-items:center;margin:18px auto}.completion-ring>div{width:122px;height:122px;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}.completion-ring strong{font-size:30px}.completion-ring small{color:#65766e}
 button,input,select{font:inherit}button{cursor:pointer;border:1px solid #d4e2d8;border-radius:8px;padding:10px 14px;background:#eaf4ed;color:#18563d;font-weight:600;font-size:13px}button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #79bfa1;outline-offset:2px}input,select{border:1px solid #d5e0d9;border-radius:8px;padding:11px 12px;background:white;color:#172c25;min-width:0;font-size:14px}form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}form input,form select{flex:1 1 160px}form button{background:#176344;color:white;border-color:#176344}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:14px;text-align:left;border-bottom:1px solid #edf1ee;vertical-align:middle}th{background:#f4f7f5;color:#52695e;font-size:12px;font-weight:700}tbody tr:hover{background:#f8fbf9}.student-identity{display:flex;align-items:center;gap:10px}.student-avatar{width:32px;height:32px;font-size:11px}.status-pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#fff2d8;color:#80540a;font-size:12px;font-weight:600;white-space:nowrap}.status-pill[data-status="Completed"]{background:#e1f3e8;color:#176344}.status-pill[data-status="In Progress"]{background:#e6efff;color:#2459a0}
 @media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{width:205px}.main-content{padding:24px}}@media(max-width:700px){.app-layout{flex-direction:column}.sidebar{position:static;width:100%;min-height:0;padding:16px}.sidebar p{margin-bottom:16px}.sidebar nav{flex-direction:row;flex-wrap:wrap}.sidebar button{width:auto;flex:1;justify-content:center}.main-content{width:100%;padding:18px}.portal-header{align-items:flex-start;flex-wrap:wrap}.main-content h1{font-size:26px}.panel{overflow-x:auto;padding:16px}.stat-card{padding:16px}.metric-icon{right:10px;top:10px}.stat-card strong{font-size:28px}}@media(max-width:380px){.stats{grid-template-columns:1fr}}
+
+/* Program and Semester Management */
+
+.program-management {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  color: #1f2937;
+}
+
+.program-management * {
+  box-sizing: border-box;
+}
+
+.pm-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pm-heading h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #183c30;
+  margin: 0 0 8px;
+}
+
+.pm-heading p {
+  color: #6b7280;
+  margin: 0;
+  font-size: 14px;
+}
+
+.pm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.pm-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.pm-stats .pm-card p {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.pm-stats .pm-card h2 {
+  color: #183c30;
+  font-size: 30px;
+  margin: 0;
+}
+
+.pm-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.program-management h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #183c30;
+  margin: 0 0 18px;
+}
+
+.pm-forms form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.program-management label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.program-management input:not([type="checkbox"]),
+.program-management select,
+.program-management textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1f2937;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.program-management input:focus,
+.program-management select:focus,
+.program-management textarea:focus {
+  border-color: #2d6a4f;
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.1);
+}
+
+.program-management textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.program-management .pm-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-checkbox input {
+  width: 17px;
+  height: 17px;
+  accent-color: #24543e;
+}
+
+.pm-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pm-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.program-management button {
+  background: #24543e;
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.program-management button:hover {
+  background: #183c30;
+}
+
+.program-management button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pm-actions button + button {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.pm-actions button + button:hover {
+  background: #e5e7eb;
+}
+
+.pm-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.program-management table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.program-management th {
+  text-align: left;
+  background: #f8faf9;
+  color: #374151;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.program-management td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #374151;
+  vertical-align: middle;
+}
+
+.program-management tbody tr:hover {
+  background: #f9fafb;
+}
+
+.pm-active,
+.pm-inactive {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pm-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pm-inactive {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.pm-error {
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.pm-success {
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.pm-card .pm-heading {
+  margin-bottom: 18px;
+}
+
+.pm-card .pm-heading h2 {
+  margin: 0;
+}
+
+.pm-card .pm-heading input,
+.pm-card .pm-heading select {
+  width: auto;
+  max-width: 100%;
+  min-width: 180px;
+}
+
+@media (max-width: 1100px) {
+  .pm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pm-forms {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .pm-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .pm-dates {
+    grid-template-columns: 1fr;
+  }
+
+  .pm-card {
+    padding: 16px;
+  }
+
+  .pm-heading h1 {
+    font-size: 22px;
+  }
+}
+/* Program and Semester Management Layout */
+
+.program-management .pm-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.program-management .pm-forms form.pm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 16px;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.program-management .pm-forms h2 {
+  text-align: left;
+  margin: 0 0 8px;
+}
+
+.program-management .pm-forms label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.program-management .pm-forms input:not([type="checkbox"]),
+.program-management .pm-forms select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 10px 12px;
+  margin: 0;
+  box-sizing: border-box;
+  flex: none;
+  font-size: 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2937;
+}
+
+.program-management .pm-forms textarea {
+  width: 100%;
+  height: 100px;
+  min-height: 100px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.program-management .pm-forms .pm-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 4px 0;
+}
+
+.program-management .pm-checkbox input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: #24543e;
+}
+
+.program-management .pm-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.program-management .pm-forms .pm-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.program-management .pm-forms button {
+  width: auto;
+  min-height: 42px;
+  padding: 10px 18px;
+}
+
+@media (max-width: 900px) {
+  .program-management .pm-forms {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .program-management .pm-dates {
+    grid-template-columns: 1fr;
+  }
+}
