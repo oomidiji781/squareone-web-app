@@ -58,6 +58,7 @@ const colors = {
 };
 
 function App() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -922,11 +923,29 @@ const filteredStudents = students.filter((student) => {
 
   return (
     <div className="app-layout">
-      <aside className="sidebar">
+      <aside className={`sidebar ${mobileMenuOpen ? "mobile-menu-open" : ""}`}>
         <h2><span className="brand-mark">S</span> SquareOne</h2>
         <p>Staff Portal</p>
 
-        <nav>
+        <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="portal-navigation"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? "✕" : "☰"}
+          </button>
+
+          <nav
+            id="portal-navigation"
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("button")) {
+                setMobileMenuOpen(false);
+              }
+            }}
+          >
           {(["Dashboard", "Students", "Assignments", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
             (item) => (
               <button
@@ -1412,7 +1431,7 @@ const filteredStudents = students.filter((student) => {
     ))}
   </select>
 
-  <button
+  <button className="dashboard-secondary-button"
     type="button"
     onClick={() => {
       setStudentSearch("");
@@ -1708,7 +1727,7 @@ const filteredStudents = students.filter((student) => {
                   ))}
                 </select>
 
-                <button
+                <button className="dashboard-secondary-button"
                   type="button"
                   onClick={() => {
                     setAssignmentProgramFilter("");
@@ -2026,7 +2045,7 @@ const filteredStudents = students.filter((student) => {
                   ))}
                 </select>
 
-                <button
+                <button className="dashboard-secondary-button"
                   type="button"
                   onClick={() => {
                     setProgressProgramFilter("");
@@ -2216,7 +2235,7 @@ const filteredStudents = students.filter((student) => {
                     completed
                   </p>
 
-                  <button
+                  <button className="dashboard-secondary-button"
                     type="button"
                     onClick={() =>
                       setExpandedStudentId(
