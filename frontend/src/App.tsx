@@ -2,7 +2,7 @@ import DashboardAnalytics from "./components/DashboardAnalytics";
 
 
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 import UserManagement from "./components/UserManagement";
@@ -57,6 +57,10 @@ const colors = {
   gray: "#e9edf2",
 };
 
+function unpackData<T>(data: ApiResponse<T> | T[]): T[] {
+    return Array.isArray(data) ? data : data.results;
+  }
+
 function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -70,14 +74,47 @@ function App() {
   const [passwordForm, setPasswordForm] = useState({ current_password: "", new_password: "", confirm_password: "" });
   const location = useLocation();
 
-  async function loadProfile() {
+  const logout = useCallback(() => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    navigate("/login", { replace: true });
+  }, [navigate]);
+
+  const authenticatedFetch = useCallback(async (
+    url: string,
+    options: RequestInit = {}
+  ) => {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      logout();
+      throw new Error("Please sign in again.");
+    }
+
+    const headers = new Headers(options.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
+
+    if (response.status === 401) {
+      logout();
+      throw new Error("Your session has expired.");
+    }
+
+    return response;
+  }, [logout]);
+
+  const loadProfile = useCallback(async () => {
     const response = await authenticatedFetch(`${API_URL}/profile/`);
     if (!response.ok) throw new Error("Unable to load your profile.");
     const data: Profile = await response.json();
     setProfile(data);
     setProfileForm({ first_name: data.first_name, last_name: data.last_name, email: data.email });
-  }
-  useEffect(() => { loadProfile().catch((e: unknown) => setAccountError(e instanceof Error ? e.message : "Unable to load profile.")); }, []);
+  }, [authenticatedFetch]);
+  useEffect(() => { loadProfile().catch((e: unknown) => setAccountError(e instanceof Error ? e.message : "Unable to load profile.")); }, [loadProfile]);
 
   function openAccount(view: "profile" | "edit" | "password") {
     setAccountOpen(false);
@@ -177,11 +214,9 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
     null
   );
 
-  function unpackData<T>(data: ApiResponse<T> | T[]): T[] {
-    return Array.isArray(data) ? data : data.results;
-  }
 
-  async function refreshData() {
+
+  const refreshData = useCallback(async () => {
     const [studentResponse, assignmentResponse] = await Promise.all([
       authenticatedFetch(`${API_URL}/students/`),
       authenticatedFetch(`${API_URL}/assignments/`),
@@ -195,13 +230,13 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
     const assignmentData: ApiResponse<Assignment> | Assignment[] = await assignmentResponse.json();
     setStudents(unpackData(studentData));
     setAssignments(unpackData(assignmentData));
-  }
+  }, [authenticatedFetch]);
 
   useEffect(() => {
     refreshData().catch((err: unknown) => {
       setError(err instanceof Error ? err.message : "Could not connect to the Django backend.");
     });
-  }, []);
+  }, [refreshData]);
 
   useEffect(() => {
     if (page !== "Students" && page !== "Assignments" && page !== "Progress" && page !== "Dashboard") return;
@@ -228,40 +263,11 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
     loadEnrollmentOptions().catch((err: unknown) => {
       setError(err instanceof Error ? err.message : "Unable to load enrollment options.");
     });
-  }, [page]);
+  }, [page, authenticatedFetch]);
 
-  function logout() {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    navigate("/login", { replace: true });
-  }
 
-  async function authenticatedFetch(
-    url: string,
-    options: RequestInit = {}
-  ) {
-    const token = localStorage.getItem("access_token");
 
-    if (!token) {
-      logout();
-      throw new Error("Please sign in again.");
-    }
 
-    const headers = new Headers(options.headers);
-    headers.set("Authorization", `Bearer ${token}`);
-
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
-
-    if (response.status === 401) {
-      logout();
-      throw new Error("Your session has expired.");
-    }
-
-    return response;
-  }
   function changePage(nextPage: Page) {
     navigate(routes[nextPage]);
     setError("");
