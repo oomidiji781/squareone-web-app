@@ -1,73 +1,174 @@
-# React + TypeScript + Vite
+# SquareOne Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Overview
 
-Currently, two official plugins are available:
+The SquareOne frontend provides a responsive user interface
+for managing students, assignments, programs, semesters,
+user accounts, and student progress.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+It communicates with the Django REST API to retrieve,
+create, update, and delete application records.
 
-## React Compiler
+## Technologies
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React
+- TypeScript
+- Vite
+- CSS
+- Recharts
+- React Router
 
-## Expanding the ESLint configuration
+## Application Pages
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Page | Purpose |
+| --- | --- |
+| Login | User authentication |
+| Dashboard | Statistics, analytics, and progress overview |
+| Students | Student records and enrollment management |
+| Assignments | Assignment management and status tracking |
+| Progress | Individual student progress monitoring |
+| Programs and Semesters | Academic program and semester management |
+| User Management | Administrator-only account management |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Additional Features
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Profile management
+- Password changes
+- Role-based navigation
+- Search and filtering
+- Responsive layouts
+- Dashboard charts
+- Authentication token handling
+- Backend API integration
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Frontend Structure
+
+```text
+frontend/
+├── public/
+├── src/
+│   ├── api/
+│   │   └── client.ts
+│   ├── assets/
+│   ├── components/
+│   │   ├── DashboardAnalytics.tsx
+│   │   ├── HealthCheck.tsx
+│   │   ├── ProgramManagement.tsx
+│   │   ├── StudentEnrollment.tsx
+│   │   └── UserManagement.tsx
+│   ├── App.tsx
+│   ├── App.css
+│   ├── index.css
+│   ├── Login.tsx
+│   └── main.tsx
+├── Dockerfile
+├── package.json
+├── package-lock.json
+└── vite.config.ts
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Local Development
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Ensure that Node.js and npm are installed.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+From the frontend directory, install dependencies:
+
+```bash
+npm ci
 ```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+The local frontend is available at:
+
+http://localhost:5173
+
+The Django backend must also be running for authentication
+and database-backed features to function.
+
+## Docker Development
+
+From the repository root:
+
+```bash
+docker compose up -d --build
+```
+
+Check running services:
+
+```bash
+docker compose ps
+```
+
+## API Integration
+
+The frontend API client is located in:
+
+```text
+src/api/client.ts
+```
+
+The local backend runs at:
+
+http://localhost:8000
+
+For production deployment, configure the frontend API
+connection to use the approved HTTPS backend endpoint.
+
+Never store production secrets or private credentials
+in frontend source code or client-side environment variables.
+
+## Production Build
+
+```bash
+npm run build
+```
+
+The production build is generated in:
+
+```text
+dist/
+```
+
+Preview the production build locally:
+
+```bash
+npm run preview
+```
+
+## Code Quality
+
+Run the configured lint command:
+
+```bash
+npm run lint
+```
+
+The production build has been successfully verified.
+Remaining editor and lint findings should be reviewed
+before final production acceptance.
+
+## Responsive Design
+
+The interface includes responsive navigation, flexible
+layouts, scrollable tables, and mobile styling improvements.
+
+Additional testing across browsers and physical mobile
+devices is recommended before production deployment.
+
+## Related Documentation
+
+- [Main Project README](../README.md)
+- [Deployment Guide](../DEPLOYMENT.md)
+
+## Current Status
+
+The frontend is functional in the local development
+environment and integrated with the Django backend.
+
+Full production deployment remains pending approved
+hosting infrastructure and final integration testing.
