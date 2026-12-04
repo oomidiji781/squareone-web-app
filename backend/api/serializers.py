@@ -44,6 +44,40 @@ class SemesterSerializer(serializers.ModelSerializer):
         model = Semester
         fields = "__all__"
 
+    def validate(self, attrs):
+        program = attrs.get(
+            "program",
+            getattr(self.instance, "program", None)
+        )
+        season = attrs.get(
+            "season",
+            getattr(self.instance, "season", None)
+        )
+        year = attrs.get(
+            "year",
+            getattr(self.instance, "year", None)
+        )
+
+        existing = Semester.objects.filter(
+            program=program,
+            season=season,
+            year=year,
+        )
+
+        if self.instance is not None:
+            existing = existing.exclude(
+                pk=self.instance.pk
+            )
+
+        if existing.exists():
+            raise serializers.ValidationError({
+                "non_field_errors": [
+                    "This semester already exists for the selected program."
+                ]
+            })
+
+        return attrs
+
 
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
