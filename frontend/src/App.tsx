@@ -1,3 +1,4 @@
+import DashboardAnalytics from "./components/DashboardAnalytics";
 
 
 
@@ -1056,7 +1057,7 @@ const filteredStudents = students.filter((student) => {
                     ))}
                   </select>
 
-                  <button
+                  <button className="dashboard-secondary-button"
                     type="button"
                     onClick={() => {
                       setDashboardProgramFilter("");
@@ -1084,120 +1085,15 @@ const filteredStudents = students.filter((student) => {
               ))}
             </div>
 
-            <section className="panel">
-              <h2>Assignment Status Breakdown</h2>
-              <p>
-                See how assignments are distributed across completion statuses.
-              </p>
+            
+              <DashboardAnalytics
+                assignmentBreakdown={assignmentBreakdown}
+                studentPerformance={studentPerformance}
+              />
 
-              {dashboardAssignments.length === 0 ? (
-                <p>No assignment data available yet.</p>
-              ) : (
-                <>
-                  <div
-                    role="img"
-                    aria-label={`Assignment status: ${completedTasks} completed, ${inProgressTasks} in progress, ${pendingTasks} pending`}
-                    style={{
-                      display: "flex",
-                      width: "100%",
-                      height: "30px",
-                      overflow: "hidden",
-                      borderRadius: "9px",
-                      backgroundColor: colors.gray,
-                      margin: "20px 0",
-                    }}
-                  >
-                    {assignmentBreakdown.map((item) =>
-                      item.count > 0 ? (
-                        <div
-                          key={item.label}
-                          title={`${item.label}: ${item.count}`}
-                          style={{
-                            width: `${(item.count / dashboardAssignments.length) * 100}%`,
-                            backgroundColor: item.color,
-                          }}
-                        />
-                      ) : null
-                    )}
-                  </div>
+              
 
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns:
-                        "repeat(auto-fit, minmax(150px, 1fr))",
-                      gap: "16px",
-                      marginTop: "18px",
-                    }}
-                  >
-                    {assignmentBreakdown.map((item) => (
-                      <div
-                        key={item.label}
-                        style={{
-                          border: "1px solid #e6e8eb",
-                          borderRadius: "10px",
-                          padding: "16px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: "12px",
-                              height: "12px",
-                              borderRadius: "50%",
-                              backgroundColor: item.color,
-                            }}
-                          />
-                          <strong>{item.label}</strong>
-                        </div>
-
-                        <h2 style={{ margin: "12px 0 4px" }}>
-                          {item.count}
-                        </h2>
-
-                        <p style={{ color: "#777", margin: 0 }}>
-                          {Math.round(
-                            (item.count / dashboardAssignments.length) * 100
-                          )}
-                          % of assignments
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-
-            <section className="panel">
-              <h2>Overall Assignment Completion</h2>
-              <div className="completion-ring" role="img" aria-label={`${completionRate}% complete`} style={{ background: `conic-gradient(#167653 ${completionRate}%, #e7eee9 0)` }}><div><strong>{completionRate}%</strong><small>Complete</small></div></div>
-
-              <p>
-                {completedTasks} of {dashboardAssignments.length} assignments completed
-              </p>
-
-              <div
-                style={{
-                  width: "100%",
-                  height: "18px",
-                  backgroundColor: colors.gray,
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                }}
-              >
-                <div style={progressBarStyle(completionRate)} />
-              </div>
-
-              <p style={{ fontWeight: "bold" }}>
-                {completionRate}% Complete
-              </p>
-            </section>
+            
 
             <section className="panel">
               <div
@@ -1211,7 +1107,7 @@ const filteredStudents = students.filter((student) => {
               >
                 <h2>Students Needing Attention</h2>
 
-                <button
+                <button className="dashboard-secondary-button"
                   type="button"
                   onClick={() => changePage("Progress")}
                 >
