@@ -1,0 +1,122 @@
+# SquareOne Production Deployment Guide
+
+## Application Architecture
+
+- Frontend: React, TypeScript and Vite
+- Backend: Django and Django REST Framework
+- Database: PostgreSQL
+- Authentication: JWT
+- Local environment: Docker Compose
+- Version control: GitHub
+
+## Production Configuration
+
+The backend includes a dedicated production settings module:
+
+config.settings_production
+
+The development settings remain separate to support local development.
+
+## Environment Variables
+
+Configure the following variables in the production hosting environment:
+
+- DJANGO_SETTINGS_MODULE=config.settings_production
+- DEBUG=False
+- SECRET_KEY
+- ALLOWED_HOSTS
+- CORS_ALLOWED_ORIGINS
+- CSRF_TRUSTED_ORIGINS
+- DATABASE_NAME
+- DATABASE_USER
+- DATABASE_PASSWORD
+- DATABASE_HOST
+- DATABASE_PORT
+
+Use a strong, randomly generated secret key.
+
+Never commit production credentials or environment files containing secrets to GitHub.
+
+## Backend Deployment
+
+Use a production-grade WSGI or ASGI server rather than the Django development server.
+
+Configure HTTPS and a secure database connection.
+
+If a reverse proxy is used, configure trusted proxy headers appropriately.
+
+Run the following commands from the configured backend environment:
+
+python manage.py check --deploy --settings=config.settings_production
+
+python manage.py migrate --settings=config.settings_production
+
+python manage.py collectstatic --noinput --settings=config.settings_production
+
+## Frontend Deployment
+
+Configure the frontend API base URL to point to the approved HTTPS backend endpoint.
+
+Install dependencies and generate the production build:
+
+npm ci
+npm run build
+
+Deploy the generated dist directory to the approved frontend hosting service.
+
+Configure routing fallback to index.html for client-side navigation.
+
+## Security
+
+Production settings include:
+
+- Disabled Django debug mode
+- Strong secret key validation
+- Restricted allowed hosts
+- Restricted CORS origins
+- HTTPS redirection
+- Secure session cookies
+- Secure CSRF cookies
+- HTTP Strict Transport Security
+- Clickjacking protection
+- Content type sniffing protection
+
+HSTS subdomain enforcement and preloading remain disabled pending infrastructure confirmation.
+
+## Testing
+
+The backend currently passes 28 automated tests covering authentication, authorization, input validation, password management, program and semester validation, and assignment enrollment consistency.
+
+Run backend tests in the development environment:
+
+docker compose exec backend python manage.py test api
+
+Run frontend build validation:
+
+cd frontend
+npm run build
+
+## Production Deployment Checklist
+
+- [ ] Obtain hosting authorization
+- [ ] Confirm production frontend and backend domains
+- [ ] Configure production environment variables
+- [ ] Provision and secure the PostgreSQL database
+- [ ] Configure HTTPS and production application server
+- [ ] Configure static file serving
+- [ ] Apply database migrations
+- [ ] Deploy the backend
+- [ ] Deploy the frontend
+- [ ] Verify authentication and role permissions
+- [ ] Verify student and assignment management
+- [ ] Verify dashboard analytics
+- [ ] Configure database backups and monitoring
+- [ ] Complete final production acceptance testing
+
+## Current Deployment Status
+
+Local development and automated backend testing are functional.
+
+Production security configuration has been validated using Django deployment checks.
+
+Full production deployment remains pending approved hosting infrastructure, production credentials and final integration testing.
