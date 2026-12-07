@@ -1,0 +1,81 @@
+.document-reviews {
+  display: grid;
+  gap: 16px;
+}
+
+.document-review-filters,
+.document-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.document-review-filters label,
+.document-review-editor label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.document-review-table {
+  overflow-x: auto;
+}
+
+.document-review-table small {
+  display: block;
+  margin-top: 4px;
+  color: #52695e;
+  overflow-wrap: anywhere;
+}
+
+.document-review-editor {
+  padding: 16px;
+  border: 1px solid #d4e2d8;
+  border-radius: 12px;
+  background: #f8fbf9;
+}
+
+.document-review-editor form {
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  margin-bottom: 10px;
+}
+
+.document-review-editor label {
+  width: min(100%, 640px);
+}
+
+.document-review-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 11px 12px;
+  border: 1px solid #d5e0d9;
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.document-review-editor textarea:focus-visible {
+  outline: 3px solid #79bfa1;
+  outline-offset: 2px;
+}
+
+.document-reviews .status-pill[data-status="Approved"] {
+  background: #e1f3e8;
+  color: #176344;
+}
+
+.document-reviews .status-pill[data-status="Under Review"] {
+  background: #e6efff;
+  color: #2459a0;
+}
+
+.document-reviews [role="alert"] {
+  color: #a32020;
+}
+
+.document-review-success {
+  color: #176344;
+}

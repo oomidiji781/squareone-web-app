@@ -73,6 +73,15 @@ class Client(models.Model):
 
 
 class Student(models.Model):
+
+    user = models.OneToOneField(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        related_name="student_account",
+        null=True,
+        blank=True,
+    )
+
     STATUS_CHOICES = [
         ("Active", "Active"),
         ("Completed", "Completed"),
@@ -155,3 +164,64 @@ class ResumeSubmission(models.Model):
 
     def __str__(self):
         return f"{self.student.name} - Resume v{self.version}"
+
+
+class DocumentSubmission(models.Model):
+    DOCUMENT_TYPES = [
+        ("Resume", "Resume"),
+        ("Cover Letter", "Cover Letter"),
+        ("Assignment", "Assignment"),
+    ]
+
+    REVIEW_STATUS_CHOICES = [
+        ("Submitted", "Submitted"),
+        ("Under Review", "Under Review"),
+        ("Revision Requested", "Revision Requested"),
+        ("Approved", "Approved"),
+    ]
+
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.PROTECT,
+        related_name="document_submissions",
+    )
+
+    assignment = models.ForeignKey(
+        Assignment,
+        on_delete=models.PROTECT,
+        related_name="document_submissions",
+        null=True,
+        blank=True,
+    )
+
+    document_type = models.CharField(
+        max_length=30,
+        choices=DOCUMENT_TYPES,
+    )
+
+    title = models.CharField(max_length=200)
+
+    document = models.FileField(
+        upload_to="student_documents/",
+    )
+
+    review_status = models.CharField(
+        max_length=30,
+        choices=REVIEW_STATUS_CHOICES,
+        default="Submitted",
+    )
+
+    mentor_feedback = models.TextField(blank=True)
+
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["-submitted_at"]
+
+    def __str__(self):
+        return f"{self.student.name} - {self.title}"

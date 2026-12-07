@@ -14,6 +14,8 @@ from rest_framework import status, generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.exceptions import ValidationError as APIValidationError
 
+from .notifications import schedule_resume_confirmation
+
 from .models import (
     Client,
     Student,
@@ -34,6 +36,24 @@ from .serializers import (
 )
 
 User = get_user_model()
+
+
+
+class IsStaffMember(BasePermission):
+    message = "Only administrators and staff can access this resource."
+
+    def has_permission(self, request, view):
+        user = request.user
+
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_active
+            and (
+                user.is_superuser
+                or not Student.objects.filter(user=user).exists()
+            )
+        )
 
 
 class IsAdministrator(BasePermission):
@@ -178,7 +198,11 @@ class ProfileView(APIView):
             "last_name": user.last_name,
             "email": user.email,
             "full_name": user.get_full_name() or user.username,
-            "role": "Administrator" if user.is_superuser else "Staff",
+            "role": (
+                "Administrator" if user.is_superuser
+                else "Student" if Student.objects.filter(user=user).exists()
+                else "Staff"
+            ),
             "date_joined": user.date_joined,
         }
 
@@ -295,13 +319,13 @@ class HealthCheckView(APIView):
 
 
 class ClientListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     queryset = Client.objects.all().order_by("-updated_at")
     serializer_class = ClientSerializer
 
 
 class StudentListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     serializer_class = StudentSerializer
 
     def get_queryset(self):
@@ -317,13 +341,13 @@ class StudentListCreateView(generics.ListCreateAPIView):
 
 
 class StudentDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     queryset = Student.objects.all()
     serializer_class = StudentSerializer
 
 
 class AssignmentListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     serializer_class = AssignmentSerializer
 
     def get_queryset(self):
@@ -358,13 +382,13 @@ class AssignmentListCreateView(generics.ListCreateAPIView):
 
 
 class AssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     queryset = Assignment.objects.all()
     serializer_class = AssignmentSerializer
 
 
 class ResumeSubmissionListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     serializer_class = ResumeSubmissionSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
@@ -382,8 +406,265 @@ class ResumeSubmissionListCreateView(generics.ListCreateAPIView):
         )
 
 
+    def perform_create(self, serializer):
+        submission = serializer.save()
+        schedule_resume_confirmation(submission, f"Résumé v{submission.version}")
+
+
 class ResumeSubmissionDetailView(generics.RetrieveUpdateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStaffMember]
     queryset = ResumeSubmission.objects.select_related("student").all()
     serializer_class = ResumeSubmissionSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+
+class StudentAccountCreateView(APIView):
+    permission_classes = [IsAuthenticated, IsAdministrator]
+
+    def post(self, request, pk):
+        from django.db import transaction, IntegrityError
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+        from rest_framework.response import Response
+        from rest_framework import status
+
+        username = request.data.get("username", "")
+        password = request.data.get("password", "")
+
+        if not isinstance(username, str) or not isinstance(password, str):
+            return Response(
+                {"detail": "Invalid username or password."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        username = username.strip()
+
+        if not username or not password:
+            return Response(
+                {"detail": "Username and password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with transaction.atomic():
+                student = Student.objects.select_for_update().get(pk=pk)
+
+                if student.user_id:
+                    return Response(
+                        {"detail": "This student already has an account."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                user = User(
+                    username=username,
+                    email=student.email,
+                    is_staff=False,
+                    is_superuser=False,
+                    is_active=True,
+                )
+
+                user.full_clean(exclude=["password"])
+                validate_password(password, user=user)
+                user.set_password(password)
+                user.save()
+
+                student.user = user
+                student.save(update_fields=["user"])
+
+        except Student.DoesNotExist:
+            return Response(
+                {"detail": "Student not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        except ValidationError as error:
+            return Response(
+                {"detail": error.messages},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        except IntegrityError:
+            return Response(
+                {"detail": "Unable to create account. Username may already exist."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {
+                "student_id": student.id,
+                "username": user.username,
+                "role": "Student",
+                "message": "Student account created successfully.",
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StudentPortalView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from rest_framework.response import Response
+        from rest_framework import status
+
+        student = Student.objects.filter(
+            user=request.user
+        ).select_related(
+            "semester",
+            "semester__program",
+        ).first()
+
+        if student is None or request.user.is_superuser:
+            return Response(
+                {"detail": "Student account required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        assignments = Assignment.objects.filter(
+            student=student
+        ).order_by("due_date")
+
+        return Response({
+            "student": StudentSerializer(student).data,
+            "assignments": AssignmentSerializer(
+                assignments, many=True
+            ).data,
+            "summary": {
+                "total": assignments.count(),
+                "completed": assignments.filter(
+                    status="Completed"
+                ).count(),
+                "pending": assignments.filter(
+                    status="Pending"
+                ).count(),
+                "in_progress": assignments.filter(
+                    status="In Progress"
+                ).count(),
+            },
+        })
+
+
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied, NotFound
+from .models import DocumentSubmission
+from .serializers import DocumentSubmissionSerializer
+
+
+class StudentDocumentListCreateView(generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = DocumentSubmissionSerializer
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get_student(self):
+        student = Student.objects.filter(
+            user=self.request.user
+        ).first()
+
+        if student is None:
+            raise PermissionDenied(
+                "A linked student account is required."
+            )
+
+        return student
+
+    def get_queryset(self):
+        return DocumentSubmission.objects.filter(
+            student=self.get_student()
+        ).select_related(
+            "student", "assignment"
+        ).order_by("-submitted_at")
+
+    def perform_create(self, serializer):
+        submission = serializer.save(student=self.get_student())
+        if submission.document_type == "Resume":
+            schedule_resume_confirmation(submission, submission.title)
+
+
+class DocumentDownloadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        student = Student.objects.filter(
+            user=request.user
+        ).first()
+
+        queryset = DocumentSubmission.objects.all()
+
+        if request.user.is_superuser:
+            pass
+        elif student is not None:
+            queryset = queryset.filter(student=student)
+        elif not IsStaffMember().has_permission(request, self):
+            raise PermissionDenied(
+                "You cannot access this document."
+            )
+
+        submission = get_object_or_404(queryset, pk=pk)
+
+        try:
+            file = submission.document.open("rb")
+        except FileNotFoundError:
+            raise NotFound("Document file not found.")
+
+        response = FileResponse(
+            file,
+            as_attachment=True,
+            filename=submission.document.name.rsplit("/", 1)[-1],
+            content_type="application/octet-stream"
+        )
+
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "private, no-store"
+
+        return response
+
+
+from django.utils import timezone
+from .serializers import DocumentReviewSerializer
+
+
+class DocumentReviewListView(generics.ListAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsStaffMember,
+    ]
+    serializer_class = DocumentReviewSerializer
+
+    def get_queryset(self):
+        queryset = DocumentSubmission.objects.select_related(
+            "student",
+            "student__semester",
+            "student__semester__program",
+            "assignment",
+        ).order_by("-submitted_at", "-pk")
+
+        review_status = self.request.query_params.get("review_status")
+        if review_status is not None:
+            if review_status not in dict(DocumentSubmission.REVIEW_STATUS_CHOICES):
+                raise APIValidationError({"review_status": "Select a valid review status."})
+            queryset = queryset.filter(review_status=review_status)
+
+        return filter_by_program_and_semester(
+            queryset,
+            self.request,
+            semester_field="student__semester",
+        )
+
+
+class DocumentReviewView(generics.RetrieveUpdateAPIView):
+    permission_classes = [
+        IsAuthenticated,
+        IsStaffMember,
+    ]
+    serializer_class = DocumentReviewSerializer
+    queryset = DocumentSubmission.objects.select_related(
+        "student", "assignment"
+    ).all()
+
+    http_method_names = [
+        "get", "patch", "head", "options"
+    ]
+
+    def perform_update(self, serializer):
+        serializer.save(reviewed_at=timezone.now())

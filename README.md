@@ -263,3 +263,76 @@ Oluwapelumi Omidiji
 
 Developed as part of the SquareOne software development
 internship project.
+
+## Week 10 résumé confirmations
+
+SquareOne attempts one confirmation after the upload is stored and the database
+transaction commits. This covers new résumés from **Student Portal → My
+Documents** and new submissions created by staff through
+`POST /api/resume-submissions/`. Other document types, review updates and edits
+to existing submissions do not send email. The recipient is the linked Django
+user's email. Submissions without a linked user or an email address skip
+notification. An SES failure is logged and the upload still succeeds. The app
+does not automatically retry an attempt. A second successful upload creates a
+new submission and gets its own confirmation.
+
+### Configure SES
+
+1. In the AWS console, select the Region you will use for sending. Open **Amazon
+   SES → Configuration → Verified identities → Create identity**, choose **Email
+   address**, enter the sender address, and click the verification link sent
+   to that inbox. Confirm that its status is **Verified**.
+2. Open **SES → Account dashboard** and check sandbox status in that same
+   Region. In the sandbox, repeat email identity verification for the exact
+   address on the test student's linked Django user. For sending to unverified
+   recipients outside testing, request production access in the sending Region.
+   The sender still needs a verified identity.
+3. Grant the backend IAM role or local development identity `ses:SendEmail` on
+   the sender identity ARN. Replace the example Region, account ID and address
+   with your verified sender's values.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Action": "ses:SendEmail",
+       "Resource": "arn:aws:ses:us-east-1:123456789012:identity/sender@example.com"
+     }]
+   }
+   ```
+
+4. Set `SES_REGION` and `SES_FROM_EMAIL` in the Django process environment.
+   Leaving `SES_FROM_EMAIL` empty disables confirmations. Boto3 uses the
+   standard AWS credential chain. Use an IAM workload role in AWS. For Django
+   running directly on a development machine, use an authorized local AWS
+   profile. For local Docker Compose, make short-lived
+   `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`
+   available in the shell environment before starting Compose. Compose passes
+   them to the backend. Keep credentials out of project files and source
+   control.
+
+[AWS identity verification](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html) ·
+[AWS sandbox and production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html) ·
+[Boto3 credentials](https://boto3.amazonaws.com/v1/documentation/api/latest/guide/credentials.html)
+
+### Verify real delivery
+
+1. Export `SES_REGION` and `SES_FROM_EMAIL` for the verified sender and start
+   the stack from that shell with `docker compose up -d --build`. If running
+   Django directly, install `backend/requirements.txt` and restart Django
+   with the same settings.
+2. Sign in as a test student linked to the verified recipient email. Upload a
+   fresh PDF in **My Documents** with type **Resume** and a unique test title.
+   Confirm the upload succeeds and the submission appears in the portal.
+3. Check the linked user's inbox and spam folder for exactly one
+   **Document Submission Confirmation** with the test title. SES accepting a
+   message does not establish inbox delivery. If it does not arrive, check
+   backend logs with `docker compose logs --tail=100 backend` for an SES error
+   code, then check the Region, identities and IAM permission. Use a new test
+   submission once the configuration is fixed.
+4. For a negative check, refresh the page, review the existing submission, and
+   upload a **Cover Letter**. None should trigger another confirmation.
+
+The automated tests mock SES and can be run with
+`docker compose exec backend python manage.py test api.test_resume_notifications`.

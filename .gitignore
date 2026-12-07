@@ -212,3 +212,6 @@ __marimo__/
 *.swp
 *.swo
 /frontend/src/App (1).tsx
+
+# Private student documents
+backend/private_media/

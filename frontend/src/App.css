@@ -582,3 +582,14 @@ button.dashboard-secondary-button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Student account modal input sizing */
+input.student-account-input {
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    box-sizing: border-box !important;
+    padding: 10px 12px !important;
+    border-radius: 8px;
+}

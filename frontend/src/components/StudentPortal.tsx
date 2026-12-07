@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import apiClient from "../api/client";
+import StudentDocuments from "./StudentDocuments";
+import "./StudentPortal.css";
+
+type PortalData = {
+  student: {
+    id: number;
+    name: string;
+    email: string;
+    program_name: string | null;
+    semester_name: string | null;
+    progress: number;
+    status: string;
+  };
+  assignments: {
+    id: number;
+    title: string;
+    due_date: string;
+    status: string;
+  }[];
+  summary: {
+    total: number;
+    completed: number;
+    pending: number;
+    in_progress: number;
+  };
+};
+
+export default function StudentPortal() {
+  const [data, setData] = useState<PortalData | null>(null);
+  const [page, setPage] = useState("Dashboard");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiClient.get("/student-portal/")
+      .then(response => setData(response.data))
+      .catch(() => setError("Unable to load your student records."));
+  }, []);
+
+  function signOut() {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("refresh_token");
+    window.location.href = "/login";
+  }
+
+  return (
+    <div className="sp-layout">
+      <aside className="sp-sidebar">
+        <h2>SquareOne</h2>
+        <p>Student Portal</p>
+
+        <nav>
+          {[
+            "Dashboard",
+            "My Assignments",
+            "My Documents",
+            "My Progress",
+            "Document Feedback"
+          ].map(item => (
+            <button
+              key={item}
+              className={page === item ? "sp-active" : ""}
+              onClick={() => setPage(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
+
+        <button onClick={signOut}>Sign Out</button>
+      </aside>
+
+      <main className="sp-main">
+        <header className="sp-header">
+          <div>
+            <small>STUDENT PORTAL / {page.toUpperCase()}</small>
+            <h1>{page}</h1>
+          </div>
+          <div className="sp-profile">
+            <strong>{data?.student.name || "Student"}</strong>
+            <span>Student</span>
+          </div>
+        </header>
+
+        {error && <p role="alert">{error}</p>}
+        {!data && !error && <p>Loading your records...</p>}
+
+        {data && (
+          <>
+            {page === "Dashboard" && (
+              <>
+                <section className="sp-welcome">
+                  <h2>Welcome, {data.student.name.split(" ")[0]}!</h2>
+                  <p>{data.student.program_name || "Not enrolled"}</p>
+                  <p>{data.student.semester_name || "No semester assigned"}</p>
+                </section>
+
+                <div className="sp-grid">
+                  {[
+                    ["Total Assignments", data.summary.total],
+                    ["Completed", data.summary.completed],
+                    ["Pending", data.summary.pending],
+                    ["In Progress", data.summary.in_progress]
+                  ].map(([label, value]) => (
+                    <section className="sp-card" key={label}>
+                      <p>{label}</p>
+                      <h2>{value}</h2>
+                    </section>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {(page === "Dashboard" || page === "My Progress") && (
+              <section className="sp-card">
+                <h2>My Progress</h2>
+                <h1>{data.student.progress}%</h1>
+                <progress
+                  value={data.student.progress}
+                  max={100}
+                />
+                <p>{data.student.status}</p>
+              </section>
+            )}
+
+            {(page === "Dashboard" || page === "My Assignments") && (
+              <section className="sp-card">
+                <h2>My Assignments</h2>
+                {data.assignments.length === 0 ? (
+                  <p>No assignments yet.</p>
+                ) : (
+                  <div className="sp-table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Assignment</th>
+                          <th>Due Date</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.assignments.map(assignment => (
+                          <tr key={assignment.id}>
+                            <td>{assignment.title}</td>
+                            <td>{assignment.due_date}</td>
+                            <td>{assignment.status}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {(page === "My Documents" || page === "Document Feedback") && (
+              <StudentDocuments
+                key={page}
+                assignments={data.assignments}
+                feedbackOnly={page === "Document Feedback"}
+              />
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

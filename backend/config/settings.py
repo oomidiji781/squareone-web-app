@@ -130,3 +130,14 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
  
+
+# Private student document storage
+MEDIA_ROOT = BASE_DIR / "private_media"
+MEDIA_URL = "/private-media/"
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+
+
+# Amazon SES résumé confirmations are enabled by configuring a sender.
+SES_FROM_EMAIL = os.environ.get("SES_FROM_EMAIL", "").strip()
+SES_REGION = os.environ.get("SES_REGION", "").strip()

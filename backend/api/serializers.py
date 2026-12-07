@@ -100,6 +100,7 @@ class StudentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
         fields = "__all__"
+        read_only_fields = ["user"]
 
     def validate(self, attrs):
         if self.instance and "semester" in attrs:
@@ -340,3 +341,137 @@ class UserManagementSerializer(serializers.ModelSerializer):
         instance.save()
 
         return instance
+
+from .models import DocumentSubmission
+from pathlib import Path
+
+
+class DocumentSubmissionSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(
+        source="student.name",
+        read_only=True
+    )
+
+    filename = serializers.SerializerMethodField()
+
+    document = serializers.FileField(write_only=True)
+
+    class Meta:
+        model = DocumentSubmission
+        fields = [
+            "id",
+            "student",
+            "student_name",
+            "assignment",
+            "document_type",
+            "title",
+            "document",
+            "filename",
+            "review_status",
+            "mentor_feedback",
+            "submitted_at",
+            "reviewed_at",
+        ]
+
+        read_only_fields = [
+            "student",
+            "review_status",
+            "mentor_feedback",
+            "submitted_at",
+            "reviewed_at",
+        ]
+
+    def get_filename(self, obj):
+        return Path(obj.document.name).name
+
+    def validate_document(self, value):
+        allowed = {".pdf", ".docx"}
+        extension = Path(value.name).suffix.lower()
+
+        if extension not in allowed:
+            raise serializers.ValidationError(
+                "Only PDF and DOCX files are allowed."
+            )
+
+        if value.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError(
+                "File size must not exceed 10 MB."
+            )
+
+        if value.size == 0:
+            raise serializers.ValidationError(
+                "The uploaded file is empty."
+            )
+
+        header = value.read(5)
+        value.seek(0)
+
+        if extension == ".pdf" and header != b"%PDF-":
+            raise serializers.ValidationError(
+                "Invalid PDF file."
+            )
+
+        if extension == ".docx":
+            import zipfile
+
+            try:
+                with zipfile.ZipFile(value) as archive:
+                    names = set(archive.namelist())
+                    if not {
+                        "[Content_Types].xml",
+                        "word/document.xml"
+                    }.issubset(names):
+                        raise serializers.ValidationError(
+                            "Invalid Word document."
+                        )
+            except zipfile.BadZipFile:
+                raise serializers.ValidationError(
+                    "Invalid Word document."
+                )
+            finally:
+                value.seek(0)
+
+        return value
+
+    def validate(self, attrs):
+        request = self.context["request"]
+        student = Student.objects.filter(
+            user=request.user
+        ).first()
+
+        if student is None:
+            raise serializers.ValidationError(
+                "A linked student account is required."
+            )
+
+        assignment = attrs.get("assignment")
+
+        if assignment and assignment.student_id != student.id:
+            raise serializers.ValidationError({
+                "assignment": "This assignment does not belong to you."
+            })
+
+        return attrs
+
+
+class DocumentReviewSerializer(DocumentSubmissionSerializer):
+
+    class Meta(DocumentSubmissionSerializer.Meta):
+        read_only_fields = [
+            "student",
+            "assignment",
+            "document_type",
+            "title",
+            "submitted_at",
+            "reviewed_at",
+        ]
+
+    document = serializers.FileField(read_only=True)
+
+    def validate(self, attrs):
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data.pop("document", None)
+        return data

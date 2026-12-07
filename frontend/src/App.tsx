@@ -1,3 +1,5 @@
+import StudentAccount from "./components/StudentAccount";
+import DocumentReviews from "./components/DocumentReviews";
 import DashboardAnalytics from "./components/DashboardAnalytics";
 
 
@@ -14,10 +16,11 @@ import StudentEnrollment, {
 
 type Profile = { id: number; username: string; first_name: string; last_name: string; email: string; full_name: string; role: string; date_joined: string };
 
-type Page = "Dashboard" | "Students" | "Assignments" | "Progress" | "User Management" | "Programs & Semesters";
+type Page = "Dashboard" | "Students" | "Assignments" | "Document Reviews" | "Progress" | "User Management" | "Programs & Semesters";
 
 type Student = {
   id: number;
+  user?: number | null;
   name: string;
   email: string;
   semester?: number | null;
@@ -149,6 +152,7 @@ function App() {
     Dashboard: "/",
     Students: "/students",
     Assignments: "/assignments",
+    "Document Reviews": "/document-reviews",
     Progress: "/progress",
     "User Management": "/users",
     "Programs & Semesters": "/programs",
@@ -952,14 +956,14 @@ const filteredStudents = students.filter((student) => {
               }
             }}
           >
-          {(["Dashboard", "Students", "Assignments", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
+          {(["Dashboard", "Students", "Assignments", "Document Reviews", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
             (item) => (
               <button
                 key={item}
                 className={page === item ? "active" : ""}
                 onClick={() => changePage(item)}
               >
-                <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
+                <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", "Document Reviews": "▧", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
               </button>
             )
           )}
@@ -1587,7 +1591,15 @@ const filteredStudents = students.filter((student) => {
                                     Edit
                                   </button>
 
-                                  <button
+                                  
+{profile?.role === "Administrator" && (
+  <StudentAccount
+    student={student}
+    onCreated={() => window.location.reload()}
+  />
+)}
+
+<button
                                     type="button"
                                     disabled={
                                       editingStudentId !== null ||
@@ -1987,6 +1999,8 @@ const filteredStudents = students.filter((student) => {
             </section>
           </>
         )}
+
+        {page === "Document Reviews" && <DocumentReviews />}
 
         {page === "Progress" && (
           <>

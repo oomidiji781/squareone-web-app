@@ -19,7 +19,51 @@ from .views import (
     SemesterDetailView,
 )
 
+from .views import StudentAccountCreateView
+
+from .views import StudentPortalView
+
+from .views import (
+    StudentDocumentListCreateView,
+    DocumentDownloadView,
+)
+
+from .views import (
+    DocumentReviewListView,
+    DocumentReviewView,
+)
+
 urlpatterns = [
+    path(
+        "documents/",
+        DocumentReviewListView.as_view(),
+        name="document-review-list",
+    ),
+    path(
+        "documents/<int:pk>/review/",
+        DocumentReviewView.as_view(),
+        name="document-review-detail",
+    ),
+    path(
+        "student-documents/",
+        StudentDocumentListCreateView.as_view(),
+        name="student-document-list",
+    ),
+    path(
+        "documents/<int:pk>/download/",
+        DocumentDownloadView.as_view(),
+        name="document-download",
+    ),
+    path(
+        "student-portal/",
+        StudentPortalView.as_view(),
+        name="student-portal",
+    ),
+    path(
+        "students/<int:pk>/create-account/",
+        StudentAccountCreateView.as_view(),
+        name="student-create-account",
+    ),
     path("profile/", ProfileView.as_view(), name="profile"),
 
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
