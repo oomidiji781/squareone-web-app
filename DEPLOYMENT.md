@@ -81,20 +81,29 @@ Production settings include:
 - Clickjacking protection
 - Content type sniffing protection
 
-HSTS subdomain enforcement and preloading remain disabled pending infrastructure confirmation.
+Django's deployment check validated the production settings and reported two expected warnings: HSTS subdomain enforcement (`security.W005`) and HSTS preloading (`security.W021`). Both remain disabled pending infrastructure confirmation.
 
 ## Testing
 
-The backend currently passes 28 automated tests covering authentication, authorization, input validation, password management, program and semester validation, and assignment enrollment consistency.
+The backend passed all 46 automated tests in 9.608 seconds. Coverage includes student document uploads, staff review and feedback, résumé confirmation, and the existing checks for authentication, authorization, input validation, password management, program and semester validation, and assignment enrollment consistency.
 
 Run backend tests in the development environment:
 
 docker compose exec backend python manage.py test api
 
-Run frontend build validation:
+Frontend lint and production build both passed. To rerun them:
 
 cd frontend
+npm run lint
 npm run build
+
+The development database had no pending migrations. Git ignores uploaded files under `backend/private_media/`.
+
+## Résumé Confirmation Email
+
+An end-to-end résumé upload sent a confirmation through AWS SES in `us-east-2` to a verified SES sandbox recipient. The message arrived in Gmail's Spam folder. After the test, the original student email was restored and the temporary SES environment configuration and credentials were removed.
+
+Temporary AWS credentials expire. Reconfigure SES with valid credentials and a verified recipient before repeating a sandbox test.
 
 ## Production Deployment Checklist
 
@@ -117,6 +126,4 @@ npm run build
 
 Local development and automated backend testing are functional.
 
-Production security configuration has been validated using Django deployment checks.
-
-Full production deployment remains pending approved hosting infrastructure, production credentials and final integration testing.
+Production deployment remains pending authorization, approved hosting infrastructure, HTTPS configuration, production credentials, and final production acceptance testing.
