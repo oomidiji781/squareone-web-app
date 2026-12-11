@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import apiClient from "../api/client";
 import StudentDocuments from "./StudentDocuments";
 import "./StudentPortal.css";
@@ -29,6 +29,8 @@ type PortalData = {
 
 export default function StudentPortal() {
   const [data, setData] = useState<PortalData | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState("Dashboard");
   const [error, setError] = useState("");
 
@@ -46,11 +48,31 @@ export default function StudentPortal() {
 
   return (
     <div className="sp-layout">
-      <aside className="sp-sidebar">
+      <aside
+        className={`sp-sidebar ${mobileMenuOpen ? "mobile-menu-open" : ""}`}
+        onKeyDown={event => {
+          if (event.key === "Escape" && mobileMenuOpen && menuToggle.current?.offsetWidth) {
+            setMobileMenuOpen(false);
+            menuToggle.current.focus();
+          }
+        }}
+      >
         <h2>SquareOne</h2>
         <p>Student Portal</p>
 
-        <nav>
+        <button
+          ref={menuToggle}
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="student-navigation student-sign-out"
+          onClick={() => setMobileMenuOpen(open => !open)}
+        >
+          {mobileMenuOpen ? "✕" : "☰"}
+        </button>
+
+        <nav id="student-navigation" aria-label="Student portal">
           {[
             "Dashboard",
             "My Assignments",
@@ -61,14 +83,19 @@ export default function StudentPortal() {
             <button
               key={item}
               className={page === item ? "sp-active" : ""}
-              onClick={() => setPage(item)}
+              aria-current={page === item ? "page" : undefined}
+              onClick={() => {
+                setPage(item);
+                if (mobileMenuOpen && menuToggle.current?.offsetWidth) menuToggle.current.focus();
+                setMobileMenuOpen(false);
+              }}
             >
               {item}
             </button>
           ))}
         </nav>
 
-        <button onClick={signOut}>Sign Out</button>
+        <button id="student-sign-out" className="sp-sign-out" onClick={signOut}>Sign Out</button>
       </aside>
 
       <main className="sp-main">

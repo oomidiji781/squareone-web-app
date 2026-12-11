@@ -4,7 +4,7 @@ import DashboardAnalytics from "./components/DashboardAnalytics";
 
 
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 import UserManagement from "./components/UserManagement";
@@ -66,6 +66,7 @@ function unpackData<T>(data: ApiResponse<T> | T[]): T[] {
 
 function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -273,6 +274,8 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
 
 
   function changePage(nextPage: Page) {
+    if (mobileMenuOpen && menuToggle.current?.offsetWidth) menuToggle.current.focus();
+    setMobileMenuOpen(false);
     navigate(routes[nextPage]);
     setError("");
     setSuccess("");
@@ -933,34 +936,37 @@ const filteredStudents = students.filter((student) => {
 
   return (
     <div className="app-layout">
-      <aside className={`sidebar ${mobileMenuOpen ? "mobile-menu-open" : ""}`}>
+      <aside
+        className={`sidebar ${mobileMenuOpen ? "mobile-menu-open" : ""}`}
+        onKeyDown={event => {
+          if (event.key === "Escape" && mobileMenuOpen && menuToggle.current?.offsetWidth) {
+            setMobileMenuOpen(false);
+            menuToggle.current.focus();
+          }
+        }}
+      >
         <h2><span className="brand-mark">S</span> SquareOne</h2>
         <p>Staff Portal</p>
 
         <button
+            ref={menuToggle}
             type="button"
             className="mobile-menu-toggle"
             aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={mobileMenuOpen}
             aria-controls="portal-navigation"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => setMobileMenuOpen(open => !open)}
           >
             {mobileMenuOpen ? "✕" : "☰"}
           </button>
 
-          <nav
-            id="portal-navigation"
-            onClick={(event) => {
-              if ((event.target as HTMLElement).closest("button")) {
-                setMobileMenuOpen(false);
-              }
-            }}
-          >
+        <nav id="portal-navigation" aria-label="Staff portal">
           {(["Dashboard", "Students", "Assignments", "Document Reviews", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
             (item) => (
               <button
                 key={item}
                 className={page === item ? "active" : ""}
+                aria-current={page === item ? "page" : undefined}
                 onClick={() => changePage(item)}
               >
                 <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", "Document Reviews": "▧", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
@@ -1035,6 +1041,7 @@ const filteredStudents = students.filter((student) => {
                   flexWrap: "wrap"
                 }}>
                   <select
+                    name="dashboard_program"
                     aria-label="Dashboard program"
                     value={dashboardProgramFilter}
                     onChange={(event) => {
@@ -1059,6 +1066,7 @@ const filteredStudents = students.filter((student) => {
                   </select>
 
                   <select
+                    name="dashboard_semester"
                     aria-label="Dashboard semester"
                     value={dashboardSemesterFilter}
                     disabled={dashboardProgramFilter === "unassigned"}

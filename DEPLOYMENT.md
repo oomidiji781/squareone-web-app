@@ -127,3 +127,15 @@ Temporary AWS credentials expire. Reconfigure SES with valid credentials and a v
 Local development and automated backend testing are functional.
 
 Production deployment remains pending authorization, approved hosting infrastructure, HTTPS configuration, production credentials, and final production acceptance testing.
+
+## Responsive Design and Accessibility Validation
+
+- Added collapsible mobile navigation for student and staff portals.
+- Converted document submission and review tables into responsive cards on smaller screens.
+- Improved keyboard navigation, focus management, form identifiers, and label associations.
+- Validated responsive layouts at 320, 440, 768, and 1440 pixels.
+- Simulated browser testing found zero remaining form or autofill issues across the tested screens.
+- Manually verified the document review and feedback workflow using Chrome mobile device emulation.
+- Confirmed successful authentication token refresh and request retry following a 401 response.
+- Frontend lint, production build, and all 46 automated backend tests passed.
+- Production deployment remains subject to authorization and infrastructure approval.

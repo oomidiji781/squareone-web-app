@@ -1,3 +1,4 @@
+import "./ResponsiveSubmissions.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import apiClient, { type PaginatedResponse, type Program, type Semester } from "../api/client";
@@ -83,13 +84,13 @@ export default function DocumentReviews() {
       <h2>Student submissions</h2>
       <div className="document-review-filters">
         <label>Program
-          <select value={filters.program} disabled={!options || selected !== null} onChange={event => changeFilter("program", event.target.value)}>
+          <select name="program" value={filters.program} disabled={!options || selected !== null} onChange={event => changeFilter("program", event.target.value)}>
             <option value="">All programs</option>
             {options?.programs.map(program => <option key={program.id} value={program.id}>{program.name}</option>)}
           </select>
         </label>
         <label>Semester
-          <select value={filters.semester} disabled={!options || selected !== null} onChange={event => changeFilter("semester", event.target.value)}>
+          <select name="semester" value={filters.semester} disabled={!options || selected !== null} onChange={event => changeFilter("semester", event.target.value)}>
             <option value="">All semesters</option>
             {semesters?.map(semester => (
               <option key={semester.id} value={semester.id}>
@@ -99,7 +100,7 @@ export default function DocumentReviews() {
           </select>
         </label>
         <label>Status
-          <select value={filters.review_status} disabled={selected !== null} onChange={event => changeFilter("review_status", event.target.value)}>
+          <select name="review_status" value={filters.review_status} disabled={selected !== null} onChange={event => changeFilter("review_status", event.target.value)}>
             <option value="">All statuses</option>
             {statuses.map(status => <option key={status}>{status}</option>)}
           </select>
@@ -192,17 +193,17 @@ function ReviewList({ filters, page, setPage, retry, selected, setSelected, onSa
         onSaved={onSaved}
       />}
       <div className="document-review-table">
-        <table aria-label="Student submissions">
-          <thead>
-            <tr><th>Student</th><th>Document</th><th>Submitted</th><th>Status</th><th>Actions</th></tr>
+        <table className="submission-table" role="table" aria-label="Student submissions">
+          <thead role="rowgroup">
+            <tr role="row"><th role="columnheader" scope="col">Student</th><th role="columnheader" scope="col">Document</th><th role="columnheader" scope="col">Submitted</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Actions</th></tr>
           </thead>
-          <tbody>{data.results.map(submission => (
-            <tr key={submission.id}>
-              <td>{submission.student_name}</td>
-              <td><strong>{submission.title}</strong><small>{submission.document_type} · {submission.filename}</small></td>
-              <td>{new Date(submission.submitted_at).toLocaleDateString()}</td>
-              <td><span className="status-pill" data-status={submission.review_status}>{submission.review_status}</span></td>
-              <td><div className="document-review-actions">
+          <tbody role="rowgroup">{data.results.map(submission => (
+            <tr role="row" key={submission.id}>
+              <td role="cell"><span className="submission-field-label" aria-hidden="true">Student</span>{submission.student_name}</td>
+              <td role="cell"><span className="submission-field-label" aria-hidden="true">Document</span><strong>{submission.title}</strong><small>{submission.document_type} · {submission.filename}</small></td>
+              <td role="cell"><span className="submission-field-label" aria-hidden="true">Submitted</span>{new Date(submission.submitted_at).toLocaleDateString()}</td>
+              <td role="cell"><span className="submission-field-label" aria-hidden="true">Status</span><span className="status-pill" data-status={submission.review_status}>{submission.review_status}</span></td>
+              <td role="cell"><span className="submission-field-label" aria-hidden="true">Actions</span><div className="document-review-actions">
                 <button disabled={downloading !== null} onClick={() => void download(submission)} aria-label={`Download ${submission.title}`}>
                   {downloading === submission.id ? "Downloading…" : "Download"}
                 </button>
@@ -269,12 +270,12 @@ function ReviewEditor({ submission, close, onSaved }: {
       {review && <form onSubmit={save}>
         {review.reviewed_at && <small>Last reviewed {new Date(review.reviewed_at).toLocaleString()}</small>}
         <label>Review status
-          <select value={review.review_status} disabled={saving} onChange={event => setReview({ ...review, review_status: event.target.value as ReviewStatus })}>
+          <select name="review_status" value={review.review_status} disabled={saving} onChange={event => setReview({ ...review, review_status: event.target.value as ReviewStatus })}>
             {statuses.map(status => <option key={status}>{status}</option>)}
           </select>
         </label>
         <label>Reviewer Feedback
-          <textarea rows={5} value={review.mentor_feedback} disabled={saving} onChange={event => setReview({ ...review, mentor_feedback: event.target.value })} />
+          <textarea name="mentor_feedback" rows={5} value={review.mentor_feedback} disabled={saving} onChange={event => setReview({ ...review, mentor_feedback: event.target.value })} />
         </label>
         <button disabled={saving} type="submit">{saving ? "Saving…" : "Save review"}</button>
       </form>}

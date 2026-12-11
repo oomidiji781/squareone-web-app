@@ -234,3 +234,69 @@
   gap: 12px;
   margin-top: 16px;
 }
+
+.sp-sidebar .mobile-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .sp-layout {
+    flex-direction: column;
+  }
+
+  .sp-sidebar {
+    position: relative;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .sp-sidebar h2,
+  .sp-sidebar p {
+    margin: 0 60px 4px 0;
+  }
+
+  .sp-sidebar .mobile-menu-toggle {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid #456b5e;
+    background: #285345;
+    color: white;
+    font-size: 22px;
+  }
+
+  .sp-sidebar nav,
+  .sp-sidebar .sp-sign-out {
+    display: none;
+  }
+
+  .sp-sidebar.mobile-menu-open nav {
+    display: flex;
+    gap: 6px;
+    margin: 16px 0 6px;
+  }
+
+  .sp-sidebar.mobile-menu-open .sp-sign-out {
+    display: block;
+  }
+
+  .sp-header {
+    flex-wrap: wrap;
+  }
+
+  .sp-main,
+  .sp-card {
+    padding: 16px;
+  }
+}
+
+.sp-sidebar button:focus-visible,
+.sp-document-button:focus-visible {
+  outline: 3px solid #79bfa1;
+  outline-offset: 2px;
+}

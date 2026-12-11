@@ -1,6 +1,7 @@
+import "./ResponsiveSubmissions.css";
 import { downloadDocument } from "../api/downloadDocument";
 import { isAxiosError } from "axios";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import apiClient, { extractResults, type PaginatedResponse } from "../api/client";
 
 type Assignment = { id: number; title: string };
@@ -43,6 +44,7 @@ export default function StudentDocuments({
   assignments: Assignment[];
   feedbackOnly: boolean;
 }) {
+  const uploadId = useId();
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -98,28 +100,28 @@ export default function StudentDocuments({
           <h2>Upload a Document</h2>
           <form onSubmit={submit}>
             <fieldset className="sp-document-fields" disabled={uploading}>
-              <label>
+              <label htmlFor={`${uploadId}-document_type`}>
                 Document type
-                <select name="document_type">
+                <select id={`${uploadId}-document_type`} name="document_type">
                   {documentTypes.map(type => <option key={type}>{type}</option>)}
                 </select>
               </label>
-              <label>
+              <label htmlFor={`${uploadId}-title`}>
                 Title
-                <input name="title" maxLength={200} required />
+                <input id={`${uploadId}-title`} name="title" maxLength={200} required />
               </label>
-              <label>
+              <label htmlFor={`${uploadId}-assignment`}>
                 Associated assignment (optional)
-                <select name="assignment">
+                <select id={`${uploadId}-assignment`} name="assignment">
                   <option value="">None</option>
                   {assignments.map(assignment => (
                     <option key={assignment.id} value={assignment.id}>{assignment.title}</option>
                   ))}
                 </select>
               </label>
-              <label>
+              <label htmlFor={`${uploadId}-document`}>
                 File (PDF or DOCX, up to 10 MB)
-                <input name="document" type="file" accept=".pdf,.docx" required />
+                <input id={`${uploadId}-document`} name="document" type="file" accept=".pdf,.docx" required />
               </label>
               <button className="sp-document-button" type="submit">
                 {uploading ? "Uploading…" : "Upload document"}
@@ -205,40 +207,40 @@ function SubmissionList({
       {data && submissions.length === 0 && <p>No documents submitted yet.</p>}
       {submissions.length > 0 && (
         <div className="sp-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Document</th>
-                <th scope="col">Submitted</th>
-                <th scope="col">Review status</th>
-                {feedbackOnly ? <th scope="col">Feedback</th> : <th scope="col">File</th>}
+          <table className="submission-table" role="table" aria-label={feedbackOnly ? "Document feedback" : "My submissions"}>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Document</th>
+                <th role="columnheader" scope="col">Submitted</th>
+                <th role="columnheader" scope="col">Review status</th>
+                {feedbackOnly ? <th role="columnheader" scope="col">Feedback</th> : <th role="columnheader" scope="col">File</th>}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {submissions.map(submission => {
                 const assignment = assignments.find(item => item.id === submission.assignment);
                 return (
-                  <tr key={submission.id}>
-                    <td>
+                  <tr role="row" key={submission.id}>
+                    <td role="cell"><span className="submission-field-label" aria-hidden="true">Document</span>
                       <strong>{submission.title}</strong>
                       <div>{submission.document_type}</div>
                       {submission.assignment !== null && (
                         <div>{assignment?.title ?? `Assignment #${submission.assignment}`}</div>
                       )}
                     </td>
-                    <td>{dateFormat.format(new Date(submission.submitted_at))}</td>
-                    <td>
+                    <td role="cell"><span className="submission-field-label" aria-hidden="true">Submitted</span>{dateFormat.format(new Date(submission.submitted_at))}</td>
+                    <td role="cell"><span className="submission-field-label" aria-hidden="true">Review status</span>
                       {submission.review_status}
                       {feedbackOnly && submission.reviewed_at && (
                         <div>Reviewed {dateFormat.format(new Date(submission.reviewed_at))}</div>
                       )}
                     </td>
                     {feedbackOnly ? (
-                      <td className="sp-document-feedback">
-                        {submission.mentor_feedback || "No feedback yet."}
+                      <td role="cell"><span className="submission-field-label" aria-hidden="true">Feedback</span>
+                        <div className="sp-document-feedback">{submission.mentor_feedback || "No feedback yet."}</div>
                       </td>
                     ) : (
-                      <td>
+                      <td role="cell"><span className="submission-field-label" aria-hidden="true">File</span>
                         <button
                           className="sp-document-button"
                           disabled={downloading !== null}
