@@ -1,3 +1,4 @@
+import Messages from "./Messages";
 import { useEffect, useRef, useState } from "react";
 import apiClient from "../api/client";
 import StudentDocuments from "./StudentDocuments";
@@ -88,7 +89,8 @@ export default function StudentPortal() {
             "My Assignments",
             "My Documents",
             "My Progress",
-            "Document Feedback"
+            "Document Feedback",
+            "Messages",
           ].map(item => (
             <button
               key={item}
@@ -212,7 +214,8 @@ export default function StudentPortal() {
               </section>
             )}
 
-            {(page === "My Documents" || page === "Document Feedback") && (
+            {page === "Messages" && <Messages />}
+          {(page === "My Documents" || page === "Document Feedback") && (
               <StudentDocuments
                 key={`${page}-${selectedAssignmentId ?? "general"}`}
                 assignments={

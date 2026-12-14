@@ -229,3 +229,29 @@ class DocumentSubmission(models.Model):
 
     def __str__(self):
         return f"{self.student.name} - {self.title}"
+
+
+class Message(models.Model):
+    sender = models.ForeignKey(
+        "auth.User",
+        on_delete=models.PROTECT,
+        related_name="sent_messages",
+    )
+    recipient = models.ForeignKey(
+        "auth.User",
+        on_delete=models.PROTECT,
+        related_name="received_messages",
+    )
+    body = models.TextField(max_length=4000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["recipient", "read_at"]),
+            models.Index(fields=["sender", "recipient", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Message {self.pk}"

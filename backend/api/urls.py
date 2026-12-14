@@ -33,7 +33,20 @@ from .views import (
     DocumentReviewView,
 )
 
+
+from .messaging import (
+    MessageContactsView,
+    MessageListCreateView,
+    MessageReadView,
+    MessageUnreadView,
+)
+
 urlpatterns = [
+    path("messages/contacts/", MessageContactsView.as_view(), name="message-contacts"),
+    path("messages/unread/", MessageUnreadView.as_view(), name="message-unread"),
+    path("messages/<int:pk>/read/", MessageReadView.as_view(), name="message-read"),
+    path("messages/", MessageListCreateView.as_view(), name="message-list"),
+
     path(
         "documents/",
         DocumentReviewListView.as_view(),

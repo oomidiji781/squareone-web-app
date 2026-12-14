@@ -1,3 +1,4 @@
+import Messages from "./components/Messages";
 import StudentAccount from "./components/StudentAccount";
 import DocumentReviews from "./components/DocumentReviews";
 import DashboardAnalytics from "./components/DashboardAnalytics";
@@ -16,7 +17,7 @@ import StudentEnrollment, {
 
 type Profile = { id: number; username: string; first_name: string; last_name: string; email: string; full_name: string; role: string; date_joined: string };
 
-type Page = "Dashboard" | "Students" | "Assignments" | "Document Reviews" | "Progress" | "User Management" | "Programs & Semesters";
+type Page = "Dashboard" | "Students" | "Assignments" | "Document Reviews" | "Messages" | "Progress" | "User Management" | "Programs & Semesters";
 
 type Student = {
   id: number;
@@ -155,6 +156,7 @@ function App() {
     Students: "/students",
     Assignments: "/assignments",
     "Document Reviews": "/document-reviews",
+    "Messages": "/messages",
     Progress: "/progress",
     "User Management": "/users",
     "Programs & Semesters": "/programs",
@@ -964,7 +966,7 @@ const filteredStudents = students.filter((student) => {
           </button>
 
         <nav id="portal-navigation" aria-label="Staff portal">
-          {(["Dashboard", "Students", "Assignments", "Document Reviews", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
+          {(["Dashboard", "Students", "Assignments", "Document Reviews", "Messages", "Progress", ...(profile?.role === "Administrator" ? ["Programs & Semesters", "User Management"] : [])] as Page[]).map(
             (item) => (
               <button
                 key={item}
@@ -972,7 +974,7 @@ const filteredStudents = students.filter((student) => {
                 aria-current={page === item ? "page" : undefined}
                 onClick={() => changePage(item)}
               >
-                <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", "Document Reviews": "▧", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
+                <span className="nav-icon" aria-hidden="true">{({ "Programs & Semesters": "▣", Dashboard: "▦", Students: "♙", Assignments: "▤", "Document Reviews": "▧", "Messages": "✉", Progress: "↗", "User Management": "⚙" })[item]}</span>{item}
               </button>
             )
           )}
@@ -2023,6 +2025,7 @@ const filteredStudents = students.filter((student) => {
         )}
 
         {page === "Document Reviews" && <DocumentReviews />}
+        {page === "Messages" && <Messages />}
 
         {page === "Progress" && (
           <>
