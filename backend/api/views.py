@@ -551,6 +551,36 @@ from .models import DocumentSubmission
 from .serializers import DocumentSubmissionSerializer
 
 
+
+def sync_assignment_status(submission):
+    if submission.document_type != "Assignment":
+        return
+
+    if not submission.assignment_id:
+        return
+
+    assignment = submission.assignment
+
+    if assignment.student_id != submission.student_id:
+        return
+
+    latest = DocumentSubmission.objects.filter(
+        assignment=assignment,
+        student_id=assignment.student_id,
+        document_type="Assignment",
+    ).order_by("-submitted_at", "-pk").first()
+
+    if latest is None:
+        return
+
+    assignment.status = (
+        "Completed"
+        if latest.review_status == "Approved"
+        else "In Progress"
+    )
+    assignment.save(update_fields=["status"])
+
+
 class StudentDocumentListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = DocumentSubmissionSerializer
@@ -577,6 +607,7 @@ class StudentDocumentListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         submission = serializer.save(student=self.get_student())
+        sync_assignment_status(submission)
         if submission.document_type == "Resume":
             schedule_resume_confirmation(submission, submission.title)
 
@@ -667,4 +698,5 @@ class DocumentReviewView(generics.RetrieveUpdateAPIView):
     ]
 
     def perform_update(self, serializer):
-        serializer.save(reviewed_at=timezone.now())
+        submission = serializer.save(reviewed_at=timezone.now())
+        sync_assignment_status(submission)

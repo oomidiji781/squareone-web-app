@@ -38,11 +38,13 @@ function uploadError(error: unknown) {
 }
 
 export default function StudentDocuments({
+  directSubmission = false,
   assignments,
   feedbackOnly,
 }: {
   assignments: Assignment[];
   feedbackOnly: boolean;
+  directSubmission?: boolean;
 }) {
   const uploadId = useId();
   const [page, setPage] = useState(1);
@@ -102,17 +104,21 @@ export default function StudentDocuments({
             <fieldset className="sp-document-fields" disabled={uploading}>
               <label htmlFor={`${uploadId}-document_type`}>
                 Document type
-                <select id={`${uploadId}-document_type`} name="document_type">
+                <select id={`${uploadId}-document_type`} name="document_type"
+      defaultValue={(directSubmission && assignments.length === 1) ? "Assignment" : undefined}>
                   {documentTypes.map(type => <option key={type}>{type}</option>)}
                 </select>
               </label>
               <label htmlFor={`${uploadId}-title`}>
                 Title
-                <input id={`${uploadId}-title`} name="title" maxLength={200} required />
+                <input id={`${uploadId}-title`} name="title"
+      defaultValue={(directSubmission && assignments.length === 1) ? assignments[0].title : ""}
+      maxLength={200} required />
               </label>
               <label htmlFor={`${uploadId}-assignment`}>
                 Associated assignment (optional)
-                <select id={`${uploadId}-assignment`} name="assignment">
+                <select id={`${uploadId}-assignment`} name="assignment"
+      defaultValue={(directSubmission && assignments.length === 1) ? assignments[0].id : ""}>
                   <option value="">None</option>
                   {assignments.map(assignment => (
                     <option key={assignment.id} value={assignment.id}>{assignment.title}</option>

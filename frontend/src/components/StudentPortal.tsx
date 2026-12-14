@@ -16,6 +16,7 @@ type PortalData = {
   assignments: {
     id: number;
     title: string;
+    week?: number | null;
     due_date: string;
     status: string;
   }[];
@@ -32,7 +33,16 @@ export default function StudentPortal() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState("Dashboard");
+  const [selectedAssignmentId, setSelectedAssignmentId] =
+    useState<number | null>(null);
+
+
   const [error, setError] = useState("");
+
+  function navigateTo(nextPage: string) {
+    setSelectedAssignmentId(null);
+    setPage(nextPage);
+  }
 
   useEffect(() => {
     apiClient.get("/student-portal/")
@@ -85,7 +95,7 @@ export default function StudentPortal() {
               className={page === item ? "sp-active" : ""}
               aria-current={page === item ? "page" : undefined}
               onClick={() => {
-                setPage(item);
+                navigateTo(item);
                 if (mobileMenuOpen && menuToggle.current?.offsetWidth) menuToggle.current.focus();
                 setMobileMenuOpen(false);
               }}
@@ -157,25 +167,46 @@ export default function StudentPortal() {
                 {data.assignments.length === 0 ? (
                   <p>No assignments yet.</p>
                 ) : (
-                  <div className="sp-table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Assignment</th>
-                          <th>Due Date</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.assignments.map(assignment => (
-                          <tr key={assignment.id}>
-                            <td>{assignment.title}</td>
-                            <td>{assignment.due_date}</td>
-                            <td>{assignment.status}</td>
-                          </tr>
+                  <div style={{ display: "grid", gap: "16px" }}>
+                    {Array.from(
+                      new Set(data.assignments.map(a => a.week ?? 0))
+                    ).sort((a, b) => (a || 999) - (b || 999)).map(week => (
+                      <section
+                        key={week}
+                        style={{
+                          border: "1px solid #dce5e1",
+                          borderRadius: "10px",
+                          padding: "16px"
+                        }}
+                      >
+                        <h3>{week ? `Week ${week}` : "Uncategorized Assignments"}</h3>
+                        {data.assignments.filter(a => (a.week ?? 0) === week).map(assignment => (
+                          <div
+                            key={assignment.id}
+                            style={{
+                              padding: "12px 0",
+                              borderBottom: "1px solid #e5e7eb"
+                            }}
+                          >
+                            <strong>{assignment.title}</strong>
+                            <p>Due: {assignment.due_date}</p>
+                            <p>Status: {assignment.status}</p>
+    {assignment.status !== "Completed" && (
+      <button
+        type="button"
+        className="sp-document-button"
+        onClick={() => {
+          setSelectedAssignmentId(assignment.id);
+          setPage("My Documents");
+        }}
+      >
+        Submit Assignment
+      </button>
+    )}
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
+                      </section>
+                    ))}
                   </div>
                 )}
               </section>
@@ -183,9 +214,14 @@ export default function StudentPortal() {
 
             {(page === "My Documents" || page === "Document Feedback") && (
               <StudentDocuments
-                key={page}
-                assignments={data.assignments}
+                key={`${page}-${selectedAssignmentId ?? "general"}`}
+                assignments={
+      page === "My Documents" && selectedAssignmentId !== null
+        ? data.assignments.filter(a => a.id === selectedAssignmentId)
+        : data.assignments
+    }
                 feedbackOnly={page === "Document Feedback"}
+                  directSubmission={page === "My Documents" && selectedAssignmentId !== null}
               />
             )}
           </>

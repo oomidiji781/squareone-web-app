@@ -32,6 +32,7 @@ type Student = {
 
 type Assignment = {
   id: number;
+  week?: number | null;
   title: string;
   student: number;
   student_name: string;
@@ -420,6 +421,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
   }
 
   async function addAssignment(event: FormEvent<HTMLFormElement>) {
+    const week = Number(new FormData(event.currentTarget).get('week'));
     event.preventDefault();
     clearMessages();
 
@@ -434,6 +436,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: assignmentTitle.trim(),
+          week,
           student: Number(assignmentStudent),
           due_date: assignmentDueDate,
           status: assignmentStatus,
@@ -1642,6 +1645,17 @@ const filteredStudents = students.filter((student) => {
               <h2>Add New Assignment</h2>
 
               <form onSubmit={addAssignment}>
+                <label>
+                  Assignment Week
+                  <input
+                    type="number"
+                    name="week"
+                    min={1}
+                    max={52}
+                    defaultValue={1}
+                    required
+                  />
+                </label>
                 <input
                   type="text"
                   placeholder="Assignment Title"

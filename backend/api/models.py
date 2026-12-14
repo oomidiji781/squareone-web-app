@@ -115,6 +115,10 @@ class Assignment(models.Model):
     ]
 
     title = models.CharField(max_length=200)
+    week = models.PositiveSmallIntegerField(
+    null=True,
+    blank=True,
+)
     student = models.ForeignKey(
         Student,
         on_delete=models.CASCADE,

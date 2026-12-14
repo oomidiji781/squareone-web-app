@@ -86,6 +86,21 @@ class ClientSerializer(serializers.ModelSerializer):
 
 
 class StudentSerializer(serializers.ModelSerializer):
+    progress = serializers.SerializerMethodField()
+
+    def get_progress(self, obj):
+        assignments = obj.assignments.all()
+        total = assignments.count()
+
+        if total == 0:
+            return 0
+
+        completed = assignments.filter(
+            status="Completed"
+        ).count()
+
+        return round((completed / total) * 100)
+
     program_name = serializers.CharField(
         source="semester.program.name",
         read_only=True,
@@ -141,6 +156,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "title",
+            "week",
             "student",
             "student_name",
             "semester",
