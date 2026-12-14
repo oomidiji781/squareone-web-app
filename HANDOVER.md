@@ -237,3 +237,31 @@ completed.
 Final production deployment remains pending approved
 infrastructure, authorized access, production
 credentials, and acceptance testing.
+
+## Post-Review Messaging Enhancement
+
+Following the meeting with Justin, the application was
+extended to support internal student and staff communication.
+
+### Implementation Files
+
+- backend/api/models.py
+- backend/api/messaging.py
+- backend/api/urls.py
+- backend/api/migrations/0009_message.py
+- backend/api/test_messaging.py
+- frontend/src/components/Messages.tsx
+- frontend/src/components/Messages.css
+- frontend/src/components/StudentPortal.tsx
+- frontend/src/App.tsx
+
+### Handover Status
+
+The messaging feature has been implemented, tested locally,
+committed, and pushed to GitHub.
+
+All 58 backend tests passed, and the frontend linting
+and production build completed successfully.
+
+Production deployment and final production acceptance
+testing remain outstanding.

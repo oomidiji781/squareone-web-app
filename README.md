@@ -336,3 +336,32 @@ new submission and gets its own confirmation.
 
 The automated tests mock SES and can be run with
 `docker compose exec backend python manage.py test api.test_resume_notifications`.
+
+## Internal Messaging Enhancement
+
+Following the project review meeting with Justin, an internal
+messaging feature was implemented to improve communication
+between students and staff.
+
+### Features
+
+- Student and staff messaging interfaces
+- Role-based communication
+- Conversation history and timestamps
+- Unread message tracking
+- Read status updates
+- Responsive desktop and mobile layouts
+
+The messaging workflow was successfully tested locally
+using student and administrator accounts.
+
+### Validation
+
+- 58 backend tests passed
+- Django system checks passed
+- Database migration consistency verified
+- Frontend ESLint passed
+- TypeScript and Vite production build passed
+- Messaging commit: 2cafd37
+
+Production deployment remains pending.

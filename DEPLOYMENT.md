@@ -139,3 +139,34 @@ Production deployment remains pending authorization, approved hosting infrastruc
 - Confirmed successful authentication token refresh and request retry following a 401 response.
 - Frontend lint, production build, and all 46 automated backend tests passed.
 - Production deployment remains subject to authorization and infrastructure approval.
+
+## Messaging Enhancement Deployment
+
+The internal messaging feature introduces the Message model
+and migration 0009_message.
+
+Before deploying the updated application:
+
+1. Back up the production database.
+2. Review production authentication and access permissions.
+3. Apply the database migrations.
+4. Build and deploy the updated frontend.
+5. Verify student and staff messaging.
+6. Verify conversation access restrictions.
+7. Verify unread counters and read status updates.
+8. Confirm HTTPS and production security settings.
+
+### Local Validation Results
+
+- Backend automated tests: 58 passed
+- Django system checks: passed
+- Migration consistency: passed
+- Frontend linting: passed
+- Production build: passed
+- Desktop messaging workflow: verified
+- Mobile layout: verified using Chrome device emulation
+
+Feature branch: feature/mvp-refinement
+Messaging implementation commit: 2cafd37
+
+Production deployment and acceptance testing remain pending.
