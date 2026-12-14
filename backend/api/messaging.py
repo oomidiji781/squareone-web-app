@@ -55,10 +55,10 @@ class MessageSerializer(serializers.ModelSerializer):
         ]
 
     def get_sender_name(self, obj):
-        return obj.sender.get_full_name() or obj.sender.username
+        return message_display_name(obj.sender)
 
     def get_recipient_name(self, obj):
-        return obj.recipient.get_full_name() or obj.recipient.username
+        return message_display_name(obj.recipient)
 
 
 class MessageContactsView(APIView):
@@ -69,7 +69,7 @@ class MessageContactsView(APIView):
         return Response([
             {
                 "id": user.pk,
-                "name": user.get_full_name() or user.username,
+                "name": message_display_name(user),
             }
             for user in contacts.order_by("first_name", "last_name")
         ])
@@ -159,3 +159,8 @@ class MessageUnreadView(APIView):
         ).count()
 
         return Response({"unread": count})
+def message_display_name(user):
+    student = getattr(user, "student_account", None)
+    if student and student.name.strip():
+        return student.name.strip()
+    return user.get_full_name().strip() or user.username
