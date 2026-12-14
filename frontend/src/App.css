@@ -593,3 +593,102 @@ input.student-account-input {
     padding: 10px 12px !important;
     border-radius: 8px;
 }
+
+
+/* Staff action button contrast */
+.main-content table button {
+  background: #e4f1e9;
+  color: #155b40;
+  border: 1px solid #b6d6c3;
+  font-weight: 600;
+}
+
+.main-content table button:hover {
+  background: #d3e8dc;
+}
+
+.main-content table button[style*="color: rgb(180, 35, 24)"] {
+  background: #fce8e8;
+  color: #a51d24;
+  border-color: #e8b8b8;
+}
+
+.main-content table button[style*="color: rgb(180, 35, 24)"]:hover {
+  background: #f7d5d5;
+}
+
+
+/* Assignment creation layout */
+.main-content .assignment-create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+
+.assignment-create-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 600;
+  color: #172c25;
+  min-width: 0;
+}
+
+.assignment-create-form input,
+.assignment-create-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.assignment-create-form .assignment-title-field {
+  grid-column: 1 / -1;
+}
+
+.assignment-create-form button[type="submit"] {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  padding: 12px 24px;
+}
+
+@media (max-width: 640px) {
+  .main-content .assignment-create-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assignment-create-form button[type="submit"] {
+    width: 100%;
+  }
+}
+
+/* Assignment form field sizing */
+.main-content .assignment-create-form {
+  gap: 16px;
+  align-items: start;
+}
+
+.main-content .assignment-create-form label {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.main-content .assignment-create-form input,
+.main-content .assignment-create-form select {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.main-content .assignment-create-form button[type="submit"] {
+  height: 44px;
+  min-height: 44px;
+}

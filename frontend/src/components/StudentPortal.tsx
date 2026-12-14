@@ -1,3 +1,4 @@
+import OverdueIndicator from "./OverdueIndicator";
 import Messages from "./Messages";
 import { useEffect, useRef, useState } from "react";
 import apiClient from "../api/client";
@@ -193,6 +194,10 @@ export default function StudentPortal() {
                             <strong>{assignment.title}</strong>
                             <p>Due: {assignment.due_date}</p>
                             <p>Status: {assignment.status}</p>
+                        <OverdueIndicator
+                          dueDate={assignment.due_date}
+                          status={assignment.status}
+                        />
     {assignment.status !== "Completed" && (
       <button
         type="button"

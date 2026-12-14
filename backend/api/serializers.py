@@ -461,6 +461,17 @@ class DocumentSubmissionSerializer(serializers.ModelSerializer):
             )
 
         assignment = attrs.get("assignment")
+        document_type = attrs.get("document_type")
+
+        if document_type == "Assignment" and assignment is None:
+            raise serializers.ValidationError({
+                "assignment": "Please select the assignment you are submitting."
+            })
+
+        if document_type != "Assignment" and assignment is not None:
+            raise serializers.ValidationError({
+                "assignment": "Only assignment documents can be linked to an assignment."
+            })
 
         if assignment and assignment.student_id != student.id:
             raise serializers.ValidationError({

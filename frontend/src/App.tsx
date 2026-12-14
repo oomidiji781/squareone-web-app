@@ -1,3 +1,4 @@
+import OverdueIndicator from "./components/OverdueIndicator";
 import Messages from "./components/Messages";
 import StudentAccount from "./components/StudentAccount";
 import DocumentReviews from "./components/DocumentReviews";
@@ -205,6 +206,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
     null
   );
   const [editAssignmentTitle, setEditAssignmentTitle] = useState("");
+  const [editAssignmentWeek, setEditAssignmentWeek] = useState("");
   const [editAssignmentStudent, setEditAssignmentStudent] = useState("");
   const [editAssignmentDueDate, setEditAssignmentDueDate] = useState("");
   const [editAssignmentStatus, setEditAssignmentStatus] = useState("Pending");
@@ -461,6 +463,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
   function startEditingAssignment(assignment: Assignment) {
     setEditingAssignmentId(assignment.id);
     setEditAssignmentTitle(assignment.title);
+    setEditAssignmentWeek(String(assignment.week ?? ""));
     setEditAssignmentStudent(String(assignment.student));
     setEditAssignmentDueDate(assignment.due_date);
     setEditAssignmentStatus(assignment.status);
@@ -470,6 +473,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
   function cancelEditingAssignment() {
     setEditingAssignmentId(null);
     setEditAssignmentTitle("");
+    setEditAssignmentWeek("");
     setEditAssignmentStudent("");
     setEditAssignmentDueDate("");
     setEditAssignmentStatus("Pending");
@@ -487,6 +491,13 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
       return;
     }
 
+    const week = Number(editAssignmentWeek);
+
+    if (!Number.isInteger(week) || week < 1 || week > 52) {
+      setError("Enter a valid assignment week between 1 and 52.");
+      return;
+    }
+
     setSavingAssignmentId(assignmentId);
 
     try {
@@ -495,6 +506,7 @@ const [studentSemesterFilter, setStudentSemesterFilter] = useState("");
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: editAssignmentTitle.trim(),
+          week,
           student: Number(editAssignmentStudent),
           due_date: editAssignmentDueDate,
           status: editAssignmentStatus,
@@ -1646,9 +1658,38 @@ const filteredStudents = students.filter((student) => {
             <section className="panel">
               <h2>Add New Assignment</h2>
 
-              <form onSubmit={addAssignment}>
+              <form className="assignment-create-form" onSubmit={addAssignment}>
+                <label className="assignment-title-field">
+                  Assignment title
+                  <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter assignment title"
+                    value={assignmentTitle}
+                    onChange={event => setAssignmentTitle(event.target.value)}
+                    required
+                  />
+                </label>
+
                 <label>
-                  Assignment Week
+                  Assigned student
+                  <select
+                    name="student"
+                    value={assignmentStudent}
+                    onChange={event => setAssignmentStudent(event.target.value)}
+                    required
+                  >
+                    <option value="">Select Student</option>
+                    {students.map(student => (
+                      <option key={student.id} value={student.id}>
+                        {student.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Assignment week
                   <input
                     type="number"
                     name="week"
@@ -1658,51 +1699,30 @@ const filteredStudents = students.filter((student) => {
                     required
                   />
                 </label>
-                <input
-                  type="text"
-                  placeholder="Assignment Title"
-                  value={assignmentTitle}
-                  onChange={(event) =>
-                    setAssignmentTitle(event.target.value)
-                  }
-                  required
-                />
 
-                <select
-                  value={assignmentStudent}
-                  onChange={(event) =>
-                    setAssignmentStudent(event.target.value)
-                  }
-                  required
-                >
-                  <option value="">Select Student</option>
+                <label>
+                  Due date
+                  <input
+                    type="date"
+                    name="due_date"
+                    value={assignmentDueDate}
+                    onChange={event => setAssignmentDueDate(event.target.value)}
+                    required
+                  />
+                </label>
 
-                  {students.map((student) => (
-                    <option key={student.id} value={student.id}>
-                      {student.name}
-                    </option>
-                  ))}
-                </select>
-
-                <input
-                  type="date"
-                  value={assignmentDueDate}
-                  onChange={(event) =>
-                    setAssignmentDueDate(event.target.value)
-                  }
-                  required
-                />
-
-                <select
-                  value={assignmentStatus}
-                  onChange={(event) =>
-                    setAssignmentStatus(event.target.value)
-                  }
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                </select>
+                <label>
+                  Status
+                  <select
+                    name="status"
+                    value={assignmentStatus}
+                    onChange={event => setAssignmentStatus(event.target.value)}
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </label>
 
                 <button type="submit">Add Assignment</button>
               </form>
@@ -1841,6 +1861,7 @@ const filteredStudents = students.filter((student) => {
                   <thead>
                     <tr>
                       <th>Assignment</th>
+                      <th>Week</th>
                       <th>Assigned To</th>
                       <th>Program</th>
                       <th>Semester</th>
@@ -1873,6 +1894,23 @@ const filteredStudents = students.filter((student) => {
                               />
                             ) : (
                               assignment.title
+                            )}
+                          </td>
+
+                          <td>
+                            {isEditing ? (
+                              <input
+                                type="number"
+                                min={1}
+                                max={52}
+                                aria-label="Edit assignment week"
+                                value={editAssignmentWeek}
+                                onChange={event => setEditAssignmentWeek(event.target.value)}
+                                style={{ width: "80px" }}
+                                required
+                              />
+                            ) : (
+                              assignment.week ?? "Not set"
                             )}
                           </td>
 
@@ -1946,6 +1984,10 @@ const filteredStudents = students.filter((student) => {
                               <option value="In Progress">In Progress</option>
                               <option value="Completed">Completed</option>
                             </select>
+                            <OverdueIndicator
+                              dueDate={assignment.due_date}
+                              status={assignment.status}
+                            />
                           </td>
 
                           <td>

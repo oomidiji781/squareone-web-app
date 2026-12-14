@@ -47,6 +47,12 @@ export default function StudentDocuments({
   directSubmission?: boolean;
 }) {
   const uploadId = useId();
+  const initialDocumentType =
+    directSubmission && assignments.length === 1
+      ? "Assignment"
+      : "Resume";
+  const [documentType, setDocumentType] =
+    useState(initialDocumentType);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -77,14 +83,24 @@ export default function StudentDocuments({
       return;
     }
 
+    if (documentType === "Assignment") {
+      const assignmentId = Number(body.get("assignment"));
+      if (!assignments.some(item => item.id === assignmentId)) {
+        setUploadProblem("Please select the assignment you are submitting.");
+        return;
+      }
+    } else {
+      body.delete("assignment");
+    }
+
     body.set("title", title);
-    if (!body.get("assignment")) body.delete("assignment");
     setUploading(true);
     try {
       await apiClient.post(submissionsEndpoint, body, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       form.reset();
+      setDocumentType(initialDocumentType);
       setUploadMessage("Document submitted.");
       setPage(1);
       setRevision(value => value + 1);
@@ -105,7 +121,12 @@ export default function StudentDocuments({
               <label htmlFor={`${uploadId}-document_type`}>
                 Document type
                 <select id={`${uploadId}-document_type`} name="document_type"
-      defaultValue={(directSubmission && assignments.length === 1) ? "Assignment" : undefined}>
+      value={documentType}
+      onChange={event => {
+        setDocumentType(event.target.value);
+        setUploadProblem("");
+        setUploadMessage("");
+      }}>
                   {documentTypes.map(type => <option key={type}>{type}</option>)}
                 </select>
               </label>
@@ -115,21 +136,28 @@ export default function StudentDocuments({
       defaultValue={(directSubmission && assignments.length === 1) ? assignments[0].title : ""}
       maxLength={200} required />
               </label>
+              {documentType === "Assignment" && (
               <label htmlFor={`${uploadId}-assignment`}>
-                Associated assignment (optional)
+                Associated assignment (required)
                 <select id={`${uploadId}-assignment`} name="assignment"
+      required
       defaultValue={(directSubmission && assignments.length === 1) ? assignments[0].id : ""}>
-                  <option value="">None</option>
+                  <option value="">Select an assignment</option>
                   {assignments.map(assignment => (
                     <option key={assignment.id} value={assignment.id}>{assignment.title}</option>
                   ))}
                 </select>
               </label>
+              )}
+              {documentType === "Assignment" && assignments.length === 0 && (
+                <p role="status">No assignments are available. Contact your mentor.</p>
+              )}
               <label htmlFor={`${uploadId}-document`}>
                 File (PDF or DOCX, up to 10 MB)
                 <input id={`${uploadId}-document`} name="document" type="file" accept=".pdf,.docx" required />
               </label>
-              <button className="sp-document-button" type="submit">
+              <button className="sp-document-button" type="submit"
+                disabled={uploading || (documentType === "Assignment" && assignments.length === 0)}>
                 {uploading ? "Uploading…" : "Upload document"}
               </button>
             </fieldset>
